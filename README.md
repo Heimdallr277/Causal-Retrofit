@@ -56,8 +56,6 @@ The [technical report](https://heimdallr277.github.io/Causal-Retrofit/report.htm
 
 ## Reproduce
 
-Python 3.10 or later:
-
 ```bash
 git clone https://github.com/Heimdallr277/Causal-Retrofit
 cd Causal-Retrofit
