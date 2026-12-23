@@ -1,0 +1,16 @@
+# S2: correlated behavior vs causal spillover (spatial neighborhoods)
+seed: 3003
+output_dir: results/synthetic/s2
+n: 2000
+coverage: 0.2
+reps: 300
+worlds:
+  null_clean:      {theta: 0.0, delta: 0.0, homophily: 0.0, attitude_block_loading: 0.0, block_shock_sd: 0.0}
+  null_confounded: {theta: 0.0, delta: 0.0, homophily: 1.0, attitude_block_loading: 0.5, block_shock_sd: 0.35}
+  contagion:       {theta: 0.0, delta: 1.2, homophily: 1.0, attitude_block_loading: 0.5, block_shock_sd: 0.35}
+  information:     {theta: 3.0, delta: 0.0, homophily: 1.0, attitude_block_loading: 0.5, block_shock_sd: 0.35}
+n_jobs: 2
+quick:            # smoke-test overrides used by --quick and CI
+  n: 800
+  reps: 6
+  n_jobs: 1

@@ -1,0 +1,20 @@
+# Empirical benchmark: Cai, de Janvry & Sadoulet (2015) second-round sample
+seed: 20151
+output_dir: results/empirical
+replication_target:        # Huntington-Klein (2021), The Effect, ch. 19 (2SLS, CR1 by address)
+  beta: 0.791
+  beta_se: 0.273
+  first_stage: 0.118
+  first_stage_se: 0.034
+  n: 1378
+hte_repetitions: 10        # repeated cross-fitting of the DR-learner
+bootstrap: 499             # natural-village bootstrap draws (learned priorities held fixed)
+permutations: 99           # Fisher randomization test of the sharp null (intensive session)
+permutation_repetitions: 2 # cross-fitting repetitions inside the permutation statistic
+n_jobs: 2
+quick:                     # smoke-test overrides used by --quick and CI
+  hte_repetitions: 2
+  bootstrap: 49
+  permutations: 4
+  permutation_repetitions: 1
+  n_jobs: 1

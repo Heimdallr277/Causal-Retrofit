@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software or report, please cite it as below."
+title: "CausalRetrofit: Network-aware causal inference and policy learning for residential energy retrofit programs"
+type: software
+authors:
+  - family-names: Mu
+    given-names: Xinyi
+license: MIT
+repository-code: "https://github.com/Heimdallr277/Causal-Retrofit"
+url: "https://heimdallr277.github.io/Causal-Retrofit/"
+abstract: >-
+  An open, reproducible research project on causal inference under network interference
+  for residential retrofit programs. It reproduces a published estimate from the randomized
+  experiment of Cai, de Janvry and Sadoulet (2015) and separates the spillover identified by
+  randomization from the instrumental-variable ratio built on it, tests estimators and
+  experimental designs against synthetic ground truth, and compares budget-constrained
+  targeting rules (CATE-based, centrality-based, network-aware, equity-weighted) by exact
+  simulation.
+keywords:
+  - causal inference
+  - interference
+  - spillover effects
+  - social networks
+  - peer effects
+  - causal machine learning
+  - policy learning
+  - energy retrofit
