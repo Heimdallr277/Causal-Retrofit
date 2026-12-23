@@ -1,0 +1,87 @@
+/* Technical report page. */
+
+.report-head { max-width: 84rem; margin: 0 auto; padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.6rem); }
+.report-head h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.75rem); line-height: 1.1;
+  letter-spacing: -0.022em; margin: .5rem 0 1rem; max-width: 62rem; }
+.kicker, .byline { font-family: var(--sans); color: var(--ink-2); margin: 0; }
+.kicker { font-size: .85rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--blue-d); }
+.byline { font-size: 1rem; font-weight: 500; margin-bottom: 1.4rem; }
+
+/* contents */
+.toc { max-height: calc(100vh - 5.5rem); overflow-y: auto; padding-bottom: 2rem; }
+.toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
+.toc ul ul { border-left: none; padding-left: .9rem; font-size: .82rem; }
+.toc a { display: block; padding: .3rem 0 .3rem .9rem; color: var(--ink-2); text-decoration: none; margin-left: -1px;
+  border-left: 2px solid transparent; line-height: 1.35; }
+.toc ul ul a { border-left: none; padding: .2rem 0 .2rem .9rem; }
+.toc a:hover { color: var(--ink); border-left-color: var(--blue-d); }
+.toc .toc-section-number { font-weight: 800; color: var(--ink); margin-right: .3rem; }
+
+/* prose */
+.report { padding: 2.6rem 0 4rem; }
+.report > section, .report > .abstract { max-width: var(--wide); }
+.report p, .report ul, .report ol, .report h2, .report h3, .report .abstract { max-width: var(--col); }
+.report math[display="block"] { max-width: var(--wide); }
+.report section.level2 { padding: 2.6rem 0 .6rem; border-top: 1px solid var(--rule); margin-top: 2rem; }
+.report h2 { font-family: var(--serif); font-weight: 700; font-size: clamp(1.55rem, 2.5vw, 2.05rem); line-height: 1.15;
+  letter-spacing: -0.02em; margin: 0 0 1rem; }
+.report h3 { font-family: var(--sans); font-weight: 700; font-size: 1.12rem; margin: 2.4rem 0 .6rem; }
+.header-section-number { color: var(--blue-d); margin-right: .5rem; font-variant-numeric: tabular-nums; }
+.report li { margin: .35rem 0; }
+.report li::marker { color: var(--ink-3); }
+
+.abstract { background: var(--cool); border-left: 3px solid var(--blue-d); border-radius: 0 8px 8px 0;
+  padding: 1.1rem 1.4rem; font-size: .98rem; line-height: 1.6; }
+.abstract h2 { font-family: var(--sans); font-size: .85rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ink-2); margin: 0 0 .4rem; }
+.abstract p { margin: 0; }
+
+/* math (MathML) */
+math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", math; font-size: 1.04em; }
+math[display="block"] { display: block; overflow-x: auto; overflow-y: hidden; margin: 1.2rem 0; padding: .2rem 0; }
+
+/* figures: wider than the text column, framed, click to open full size */
+.report figure { margin: 2rem 0 2.4rem; max-width: var(--wide); }
+.report figure a { display: block; }
+.report figure img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--rule);
+  border-radius: 10px; padding: clamp(.4rem, 1.2vw, .9rem); box-shadow: 0 1px 2px rgba(30, 42, 51, .04), 0 6px 18px rgba(30, 42, 51, .05);
+  transition: border-color .15s; }
+.report figure a:hover img { border-color: var(--blue); }
+.report figcaption { font-family: var(--sans); font-size: .86rem; line-height: 1.5; color: var(--ink-2); margin-top: .7rem; max-width: var(--col); }
+
+/* tables */
+.table-wrap { max-width: var(--wide); overflow-x: auto; margin: 0 0 1.8rem; }
+.report table { border-collapse: collapse; width: auto; min-width: min(100%, 34rem); font-family: var(--sans); font-size: .86rem; line-height: 1.4;
+  font-variant-numeric: tabular-nums; }
+.report .table-caption { font-family: var(--sans); font-size: .86rem; line-height: 1.5; color: var(--ink-2); margin: 2rem 0 .6rem; }
+.report thead th { font-weight: 700; color: var(--ink); border-bottom: 2px solid var(--ink); padding: .45rem .7rem .45rem 0; vertical-align: bottom; }
+.report tbody td { border-bottom: 1px solid var(--rule-soft); padding: .4rem .7rem .4rem 0; vertical-align: top; }
+.report tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
+.report tbody tr:hover td { background: var(--cool); }
+
+/* references */
+.report section#references p { font-size: .93rem; padding-left: 1.6rem; text-indent: -1.6rem; }
+.report a.uri { overflow-wrap: anywhere; }
+
+.report-foot { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: .84rem;
+  color: var(--ink-3); max-width: var(--col); }
+
+@media (max-width: 560px) {
+  .report-head h1 { font-size: 1.85rem; }
+  .report table { font-size: .8rem; }
+}
+
+@media print {
+  @page { margin: 1.8cm; }
+  .topbar, .toc, .skip, .evidence-key { display: none !important; }
+  .layout { display: block; padding: 0; }
+  .hero-band { background: none; border: none; }
+  .report-head { padding: 0 0 1rem; }
+  body { font-size: 10.5pt; }
+  .report { padding: 0; }
+  .report section.level2 { break-before: auto; }
+  .report h2, .report h3 { break-after: avoid; }
+  .report figure, .table-wrap, .abstract { break-inside: avoid; }
+  .report figure img { box-shadow: none; border: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+}

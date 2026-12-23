@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CausalRetrofit · When neighbors matter</title>
+<meta name="description" content="Network-aware causal inference and policy learning for residential retrofit programs: what a randomized pilot identifies under spillovers, how correlated behavior is mistaken for influence, and whom a fixed budget should reach.">
+<meta property="og:title" content="CausalRetrofit: when neighbors matter">
+<meta property="og:description" content="Causal inference, network interference and budget-constrained targeting for residential energy retrofits.">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="CausalRetrofit, back to top">Causal<span>Retrofit</span></a>
+  <nav class="toplinks" aria-label="Project links">
+    <a id="link-report" href="report.html">Report</a>
+    <a id="link-code" href="#">Code on GitHub</a>
+    <a href="#reproduce">Reproduce</a>
+  </nav>
+</header>
+
+<div class="hero-band">
+<section class="hero" id="top">
+  <div class="hero-text">
+    <h1>When neighbors matter</h1>
+    <p class="deck">Retrofit vouchers do not stay with the household that receives them. Advice travels between neighbors, and a new heat pump is visible from the street. This explorer asks what a randomized pilot can identify when effects spill over, how easily similar neighbors are mistaken for influence, and whom a fixed budget should reach.</p>
+    <div class="evidence-key" aria-label="Evidence types used on this page">
+      <span class="tag tag-emp">Empirical</span><span class="key-text">randomized experiment</span>
+      <span class="tag tag-syn">Synthetic ground truth</span><span class="key-text">known causal model</span>
+      <span class="tag tag-pol">Policy scenario</span><span class="key-text">simulated targeting</span>
+    </div>
+  </div>
+  <figure class="hero-net" aria-label="Animated network of 300 synthetic households showing voucher allocation and two waves of adoption">
+    <svg id="hero-svg" role="img"></svg>
+    <figcaption>
+      <span class="tag tag-syn">Synthetic ground truth</span>
+      <span id="hero-cap">A 300-household neighborhood. Gray households would retrofit anyway.</span>
+      <button id="hero-replay" class="textbutton" type="button">Replay</button>
+    </figcaption>
+  </figure>
+</section>
+</div>
+
+<section class="findings" aria-labelledby="findings-h">
+  <h2 id="findings-h">What the analyses show</h2>
+  <ol class="findings-list" id="findings-list"></ol>
+</section>
+
+<div class="layout">
+  <nav class="toc" aria-label="Sections">
+    <p class="toc-title">Research questions</p>
+    <ol>
+      <li><a href="#question">The causal question</a></li>
+      <li><a href="#rq1"><b>RQ1</b> A randomized experiment</a></li>
+      <li><a href="#rq2"><b>RQ2</b> Do the estimators work?</a></li>
+      <li><a href="#rq3"><b>RQ3</b> Pilot versus program</a></li>
+      <li><a href="#rq4"><b>RQ4</b> Influence or homophily?</a></li>
+      <li><a href="#rq5"><b>RQ5</b> Whom should vouchers reach?</a></li>
+      <li><a href="#sandbox">Neighborhood sandbox</a></li>
+      <li><a href="#limits">Limitations</a></li>
+      <li><a href="#reproduce">Reproduce</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <!-- ================================================================== -->
+    <section id="question" class="chapter">
+      <h2>The causal question</h2>
+      <p>A municipality offers a home-energy advice visit and a voucher. In a randomized pilot, 20% of households receive one. Once a household's decision depends on its contacts' vouchers, the effect of a voucher splits into a direct effect and spillovers.</p>
+      <p>The structural model separates two spillover channels from correlated adoption. Select a pathway to follow it.</p>
+      <div class="controls" role="group" aria-label="Highlight a causal pathway">
+        <button class="seg" data-path="direct" aria-pressed="false">Direct effect</button>
+        <button class="seg" data-path="info" aria-pressed="false">Information spillover θ</button>
+        <button class="seg" data-path="contagion" aria-pressed="false">Contagion δ</button>
+        <button class="seg" data-path="confound" aria-pressed="false">Homophily and shared shocks</button>
+      </div>
+      <figure class="fig">
+        <svg id="dag" role="img" aria-label="Causal diagram of the structural model"></svg>
+        <figcaption id="dag-cap">Blue: the household's own voucher. Sage: advice from contacts' vouchers. Yellow: contacts' adoption. Dashed rose: unobserved common causes.</figcaption>
+      </figure>
+      <p class="aside">Formally, household <i>i</i> adopts if <span class="math">Y<sub>i</sub> = max{Y<sub>i</sub><sup>(1)</sup>, Y<sub>i</sub><sup>(2)</sup>}</span> equals one. Program-window adoption <span class="math">Y<sup>(1)</sup></span> depends on the household's own voucher and on the share of contacts with one (one hop). Follow-up adoption <span class="math">Y<sup>(2)</sup></span> depends on how many contacts adopted early, which in turn depends on their contacts' vouchers (two hops). <a href="report.html#causal-framework-and-synthetic-model">Section 4 of the report</a> gives the equations.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="rq1" class="chapter">
+      <p class="rq"><b>RQ1</b> <span class="tag tag-emp">Empirical</span></p>
+      <h2>A randomized experiment</h2>
+      <p>The data come from Cai, de Janvry and Sadoulet's (2015) experiment on weather insurance for rice farmers in Jiangxi, China. Information sessions ran in two rounds. In each natural village the first-round sessions were randomly given a default, either buy unless you opt out or do not buy unless you opt in. The sample is second-round households, whose own sessions had no default.</p>
+      <p><code>default</code> records the village's first-round default, and <code>pre_takeup_rate</code> is the overall take-up rate of its first-round sessions. Both are constant within each of the 166 natural villages.</p>
+      <p>We reproduce the two-stage least squares estimate reported in <em>The Effect</em> (Huntington-Klein, 2021, ch. 19), which instruments the village's first-round take-up rate with its randomized default.</p>
+      <div id="rep-table"></div>
+      <div class="fig-row">
+        <figure class="fig"><p class="fig-title">Identified by randomization</p><div id="chart-emp-effects" class="chart"></div>
+          <figcaption>Second-round take-up, 95% CI.</figcaption></figure>
+        <figure class="fig"><p class="fig-title">The IV ratio under three inference rules</p><div id="chart-emp-iv" class="chart"></div>
+          <figcaption id="iv-cap"></figcaption></figure>
+      </div>
+      <h3>Sensitivity to the exclusion restriction</h3>
+      <p>Suppose the default changed second-round take-up by γ percentage points through another route, for example because first-round participants talked about it. The estimate becomes β(γ) = (reduced form - γ) / first stage. Move the slider; the band is the Anderson-Rubin 95% set at each γ.</p>
+      <div class="controls slider-row">
+        <label for="gamma">Other effect of the default, γ</label>
+        <input type="range" id="gamma" min="-0.04" max="0.12" step="0.0025" value="0">
+        <output id="gamma-out" for="gamma"></output>
+      </div>
+      <figure class="fig"><div id="chart-emp-excl" class="chart"></div>
+        <figcaption id="excl-cap"></figcaption></figure>
+      <h3>Can the intensive session be targeted?</h3>
+      <p>The household's own intensive session had almost no average effect. A DR-learner with nested cross-fitting ranks households by estimated benefit.</p>
+      <div class="fig-row">
+        <figure class="fig"><p class="fig-title">Gain from prioritizing by estimated benefit</p><div id="chart-emp-toc" class="chart"></div>
+          <figcaption id="toc-cap"></figcaption></figure>
+        <figure class="fig"><p class="fig-title">Randomization test</p><div id="chart-emp-perm" class="chart"></div>
+          <figcaption id="perm-cap"></figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="rq2" class="chapter">
+      <p class="rq"><b>RQ2</b> <span class="tag tag-syn">Synthetic ground truth</span></p>
+      <h2>Do the estimators work without interference?</h2>
+      <p>The estimators are first checked without social ties, where the sample average treatment effect is known. Choose how vouchers were assigned.</p>
+      <div class="controls" role="group" aria-label="Assignment mechanism" id="e0-controls">
+        <button class="seg" data-cond="rct" aria-pressed="true">Randomized</button>
+        <button class="seg" data-cond="observed" aria-pressed="false">Observed confounding</button>
+        <button class="seg" data-cond="limited" aria-pressed="false">Limited overlap</button>
+        <button class="seg" data-cond="unobserved" aria-pressed="false">Hidden confounding</button>
+      </div>
+      <div class="fig-row">
+        <figure class="fig"><p class="fig-title">Bias for the sample average effect</p><div id="chart-e0" class="chart"></div>
+          <figcaption id="e0-cap"></figcaption></figure>
+        <figure class="fig"><p class="fig-title">Bias as hidden confounding strengthens</p><div id="chart-e0-sens" class="chart"></div>
+          <figcaption>Bands: 95% Monte Carlo intervals.</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="rq3" class="chapter">
+      <p class="rq"><b>RQ3</b> <span class="tag tag-syn">Synthetic ground truth</span></p>
+      <h2>Pilot versus program</h2>
+      <p>With spillovers, a voucher's effect has two parts: the direct effect on the household that receives it (EATE) and the extra adoptions it causes among others. Together they give incremental adoptions per voucher, OE/p, which is what a budget buys. A household-randomized pilot analyzed by difference in means estimates only the direct part (Sävje, Aronow and Hudgens, 2021).</p>
+      <div class="controls" role="group" aria-label="Network topology" id="s1-topo"></div>
+      <div class="controls" role="group" aria-label="Contagion strength" id="s1-delta"></div>
+      <div class="controls" role="group" aria-label="Estimator of per-voucher impact" id="s1-est"></div>
+      <figure class="fig"><p class="legend chart-legend" id="s1-legend"></p><div id="chart-s1" class="chart"></div>
+        <figcaption id="s1-cap"></figcaption></figure>
+      <details class="datatable"><summary>Show the numbers behind this chart</summary><div id="s1-table"></div></details>
+      <p>Randomized saturation designs vary <em>coverage</em> across clusters. On the spatial networks, <span data-k="s1.cross_block_pct|0">44</span>% of ties cross block boundaries, which attenuates the estimate. Coarser clusters leak less but leave fewer clusters for inference.</p>
+      <figure class="fig"><div id="chart-s1-res" class="chart"></div>
+        <figcaption>Randomized saturation designs on spatial networks. Labels: number of clusters and 95% CI coverage.</figcaption></figure>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="rq4" class="chapter">
+      <p class="rq"><b>RQ4</b> <span class="tag tag-syn">Synthetic ground truth</span></p>
+      <h2>Influence or homophily?</h2>
+      <p>Households that adopt together may influence each other, or may share attitudes, incomes and local installers. Five common analyses are run on 300 neighborhoods per world. The bars show how often each reports a significant effect; rose bars are false positives.</p>
+      <div class="controls" role="group" aria-label="True causal world" id="s2-controls"></div>
+      <figure class="fig"><div id="chart-s2" class="chart"></div>
+        <figcaption id="s2-cap"></figcaption></figure>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="rq5" class="chapter">
+      <p class="rq"><b>RQ5</b> <span class="tag tag-pol">Policy scenario</span></p>
+      <h2>Whom should a fixed budget reach?</h2>
+      <p>Each targeting rule is learned from a pilot neighborhood, applied in a fresh one and scored by exact simulation. The direct-effect model is the network-aware model without its two exposure terms, so comparing the two isolates the value of modeling spillovers. The oracle knows the true model.</p>
+      <div class="controls" role="group" aria-label="Scenario" id="s3-scen"></div>
+      <div class="controls" role="group" aria-label="Budget" id="s3-budget"></div>
+      <div class="controls toggle-row">
+        <label><input type="checkbox" id="s3-naive"> Show the no-interference evaluation</label>
+      </div>
+      <figure class="fig"><div id="chart-s3" class="chart"></div>
+        <figcaption id="s3-cap"></figcaption></figure>
+      <details class="datatable"><summary>Show the numbers behind this chart</summary><div id="s3-table"></div></details>
+      <h3>Where does the network-aware gain come from?</h3>
+      <div class="fig-row">
+        <figure class="fig"><p class="fig-title">Paired differences at a 10% budget</p><p class="legend chart-legend"><span><i style="background:#4c7795;border-radius:50%"></i>Network-aware - direct-effect model</span><span><i style="background:#5b7a6a;border-radius:1px"></i>Direct-effect model - CATE</span></p><div id="chart-s3-dec" class="chart"></div>
+          <figcaption>Blue: value of modeling spillovers. Green: value of the parametric model over the DR-learner. 95% CIs.</figcaption></figure>
+        <figure class="fig"><p class="fig-title">When ties are missing from the planner's network</p><div id="chart-s3-miss" class="chart"></div>
+          <figcaption>Moderate spillovers, spatial networks, 10% budget. Bands: 95% CI.</figcaption></figure>
+      </div>
+      <h3>Efficiency and equity</h3>
+      <p>The network-aware rule can give each low-income household's adoption a weight of 1&nbsp;+&nbsp;λ.</p>
+      <figure class="fig"><div id="chart-s3-eq" class="chart"></div>
+        <figcaption>Selected scenario and budget. Dotted line: low-income share of households (one third).</figcaption></figure>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="sandbox" class="chapter">
+      <p class="rq"><span class="tag tag-syn">Synthetic ground truth</span></p>
+      <h2>Neighborhood sandbox</h2>
+      <p>Run the structural model on a 300-household neighborhood. Targeting rules use the true model. Results average 60 simulated futures, and the map shows one of them.</p>
+      <div class="sandbox-grid">
+        <div class="sandbox-controls">
+          <div class="slider-row"><label for="sb-theta">Information spillover θ</label><input type="range" id="sb-theta" min="0" max="4" step="0.25" value="1.5"><output id="sb-theta-out"></output></div>
+          <div class="slider-row"><label for="sb-delta">Contagion δ</label><input type="range" id="sb-delta" min="0" max="2" step="0.1" value="0.6"><output id="sb-delta-out"></output></div>
+          <div class="slider-row"><label for="sb-budget">Budget (% of households)</label><input type="range" id="sb-budget" min="2" max="20" step="1" value="10"><output id="sb-budget-out"></output></div>
+          <label class="select-row" for="sb-strategy">Show allocation by
+            <select id="sb-strategy">
+              <option value="network">Network-aware greedy</option>
+              <option value="cate">Largest individual effect per euro</option>
+              <option value="response">Likeliest adopters per euro</option>
+              <option value="needs">Greatest need</option>
+              <option value="degree">Most contacts</option>
+              <option value="random">Random</option>
+            </select>
+          </label>
+          <p id="sb-readout" class="readout" aria-live="polite"></p>
+        </div>
+        <figure class="fig sandbox-net"><svg id="sb-svg" role="img" aria-label="Sandbox network showing voucher allocation and adoption"></svg>
+          <figcaption class="legend" id="sb-legend"></figcaption></figure>
+      </div>
+      <figure class="fig"><div id="chart-sb" class="chart"></div>
+        <figcaption>Adoptions by voucher households (solid) and by their neighbors (light).</figcaption></figure>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="limits" class="chapter">
+      <h2>Limitations</h2>
+      <p>Weather insurance is an analogy for retrofit adoption, and no energy data were analyzed. Synthetic and policy magnitudes depend on the assumed spillover strengths.</p>
+    </section>
+
+    <section id="reproduce" class="chapter">
+      <h2>Reproduce</h2>
+      <p>The full pipeline takes about fifteen minutes on two cores.</p>
+<pre class="code"><code>git clone https://github.com/Heimdallr277/Causal-Retrofit
+cd Causal-Retrofit
+pip install -e ".[empirical,dev]"
+causalretrofit run all   # all five experiments
+causalretrofit build     # figures and explorer data
+pytest</code></pre>
+      <p>Code: MIT license. Text and figures: CC BY 4.0. Data: Cai, de Janvry and Sadoulet (2015), through the <code>causaldata</code> package.</p>
+    </section>
+  </main>
+</div>
+
+<div class="footer-band"><footer class="footer">
+  <p>CausalRetrofit, by Xinyi Mu.</p>
+</footer></div>
+
+<div id="tooltip" class="tooltip" role="status" aria-live="polite" hidden></div>
+<script src="assets/js/d3.min.js"></script>
+<script type="module" src="assets/js/app.mjs"></script>
+</body>
+</html>

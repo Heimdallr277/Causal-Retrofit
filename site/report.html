@@ -1,0 +1,1865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CausalRetrofit · Technical report</title>
+<meta name="description" content="Technical report: what a randomized pilot identifies under spillovers, how correlated behavior masquerades as influence, and whom a fixed retrofit budget should reach.">
+<meta property="og:title" content="CausalRetrofit: technical report">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/report.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="CausalRetrofit explorer">Causal<span>Retrofit</span></a>
+  <nav class="toplinks" aria-label="Project links">
+    <a href="index.html">Interactive explorer</a>
+    <a href="https://github.com/Heimdallr277/Causal-Retrofit">Code on GitHub</a>
+  </nav>
+</header>
+
+<div class="hero-band">
+<header class="report-head" id="top">
+  <p class="kicker">Technical report</p>
+  <h1>CausalRetrofit: Network-Aware Causal Inference and Policy Learning
+for Residential Energy Retrofit Programs</h1>
+  <p class="byline">Xinyi Mu</p>
+  <div class="evidence-key" aria-label="Evidence types used in this report">
+    <span class="tag tag-emp">Empirical</span><span class="key-text">randomized experiment</span>
+    <span class="tag tag-syn">Synthetic ground truth</span><span class="key-text">known causal model</span>
+    <span class="tag tag-pol">Policy scenario</span><span class="key-text">simulated targeting</span>
+  </div>
+</header>
+</div>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+<p class="toc-title">Contents</p>
+<ul>
+<li><a href="#introduction" id="toc-introduction"><span
+class="toc-section-number">1</span> Introduction</a></li>
+<li><a href="#related-literature" id="toc-related-literature"><span
+class="toc-section-number">2</span> Related literature</a></li>
+<li><a href="#research-questions-and-evidence-streams"
+id="toc-research-questions-and-evidence-streams"><span
+class="toc-section-number">3</span> Research questions and evidence
+streams</a></li>
+<li><a href="#causal-framework-and-synthetic-model"
+id="toc-causal-framework-and-synthetic-model"><span
+class="toc-section-number">4</span> Causal framework and synthetic
+model</a>
+<ul>
+<li><a href="#potential-outcomes-under-interference"
+id="toc-potential-outcomes-under-interference"><span
+class="toc-section-number">4.1</span> Potential outcomes under
+interference</a></li>
+<li><a href="#structural-causal-model-of-retrofit-adoption"
+id="toc-structural-causal-model-of-retrofit-adoption"><span
+class="toc-section-number">4.2</span> Structural causal model of
+retrofit adoption</a></li>
+</ul></li>
+<li><a href="#data-and-estimators" id="toc-data-and-estimators"><span
+class="toc-section-number">5</span> Data and estimators</a>
+<ul>
+<li><a href="#empirical-data" id="toc-empirical-data"><span
+class="toc-section-number">5.1</span> Empirical data</a></li>
+<li><a href="#estimators" id="toc-estimators"><span
+class="toc-section-number">5.2</span> Estimators</a></li>
+</ul></li>
+<li><a href="#results" id="toc-results"><span
+class="toc-section-number">6</span> Results</a>
+<ul>
+<li><a href="#rq1-empirical-what-a-randomized-experiment-identifies"
+id="toc-rq1-empirical-what-a-randomized-experiment-identifies"><span
+class="toc-section-number">6.1</span> RQ1 · Empirical: what a
+randomized experiment identifies</a></li>
+<li><a href="#rq2-estimator-validation-without-interference"
+id="toc-rq2-estimator-validation-without-interference"><span
+class="toc-section-number">6.2</span> RQ2 · Estimator validation
+without interference</a></li>
+<li><a href="#rq3-interference-the-pilot-versus-the-program"
+id="toc-rq3-interference-the-pilot-versus-the-program"><span
+class="toc-section-number">6.3</span> RQ3 · Interference: the pilot
+versus the program</a></li>
+<li><a href="#rq4-influence-or-homophily"
+id="toc-rq4-influence-or-homophily"><span
+class="toc-section-number">6.4</span> RQ4 · Influence or
+homophily?</a></li>
+<li><a href="#rq5-whom-should-a-fixed-budget-reach"
+id="toc-rq5-whom-should-a-fixed-budget-reach"><span
+class="toc-section-number">6.5</span> RQ5 · Whom should a fixed budget
+reach?</a></li>
+</ul></li>
+<li><a href="#robustness-and-sensitivity"
+id="toc-robustness-and-sensitivity"><span
+class="toc-section-number">7</span> Robustness and
+sensitivity</a></li>
+<li><a href="#discussion" id="toc-discussion"><span
+class="toc-section-number">8</span> Discussion</a></li>
+<li><a href="#limitations" id="toc-limitations"><span
+class="toc-section-number">9</span> Limitations</a></li>
+<li><a href="#future-research" id="toc-future-research"><span
+class="toc-section-number">10</span> Future research</a></li>
+<li><a href="#references" id="toc-references">References</a></li>
+<li><a href="#appendix-a.-model-parameters"
+id="toc-appendix-a.-model-parameters">Appendix A. Model
+parameters</a></li>
+</ul>
+</nav>
+<main id="main" class="report">
+<section class="abstract" aria-label="Abstract">
+<h2>Abstract</h2>
+<p>Residential retrofit programs are usually evaluated as if one
+household’s voucher could not affect another household’s decision. This
+report examines what that assumption costs, using three types of
+evidence. (i) <strong>Empirical.</strong> In the randomized experiment
+of Cai, de Janvry and Sadoulet (2015), second-round take-up of weather
+insurance was 9.3 percentage points higher (SE 3.0) in villages whose
+first-round sessions defaulted to buy. The two-stage least squares
+estimate reported by Huntington-Klein (2021) is reproduced (0.791, SE
+0.273, N = 1,378). Its first stage is weak (F = 11.7): the
+Anderson-Rubin set excludes zero, the tF interval does not, and a direct
+effect of the default of 3.4 pp would make the Anderson-Rubin set
+include zero. (ii) <strong>Synthetic ground truth.</strong> In a
+two-stage structural model with information spillovers and contagion on
+five network topologies, a household-randomized pilot recovers the
+direct effect but understates incremental adoptions per voucher by
+23-77% when spillovers exist. An IV peer regression credits a pure
+information spillover to contagion in 99.7% of simulated neighborhoods.
+(iii) <strong>Policy scenarios.</strong> Network-aware targeting yields
+14% more incremental adoptions than CATE targeting under moderate
+spillovers. Modeling spillovers accounts for 4.8 of the 10.9 extra
+adoptions, and this gain disappears when three quarters of network ties
+are unobserved.</p>
+</section>
+<section id="introduction" class="level2" data-number="1">
+<h2 data-number="1"><span class="header-section-number">1</span>
+Introduction</h2>
+<p>Residential energy retrofits (insulation, heat pumps, rooftop solar)
+are central to decarbonizing the building stock, yet take-up is low even
+when private benefits look large. Fowlie, Greenstone and Wolfram (2015)
+document low take-up of a free weatherization program in Michigan:
+extensive outreach raised participation by about five percentage points
+at more than USD 1,000 per weatherized household (Fowlie, Greenstone and
+Wolfram, 2018). Programs therefore run pilots, estimate effects and
+allocate scarce budgets accordingly.</p>
+<p>Pilots rest on a rarely stated assumption, the <em>stable unit
+treatment value assumption</em>: one household’s voucher does not change
+another household’s decision. The retrofit literature suggests
+otherwise. Bollinger and Gillingham (2012) estimate that, at the average
+number of owner-occupied homes in a California zip code, one additional
+solar installation raises the probability of a further adoption by 0.78
+percentage points; Graziano and Gillingham (2015) find that the effect
+decays with distance and time. Advice shared among neighbors and
+installations visible from the street are plausible channels for
+spillovers from retrofit programs.</p>
+<p>Interference matters for three reasons:</p>
+<ol type="1">
+<li><strong>Estimation.</strong> What does a household-randomized pilot
+identify when spillovers exist, and when does scaling it up
+mislead?</li>
+<li><strong>Attribution.</strong> When neighbors adopt together, how
+much is a spillover from the <em>intervention</em>, how much is one
+<em>adoption</em> causing another, and how much is correlated behavior
+from homophily or shared local conditions?</li>
+<li><strong>Decision.</strong> Under a fixed budget, does the targeting
+rule favored by a no-interference analysis differ from the rule that
+maximizes program impact, and what does an equity weight cost?</li>
+</ol>
+<p><strong>Contributions.</strong> This report provides:</p>
+<ul>
+<li>a reproduction and identification audit of a randomized experiment,
+separating the spillover identified by randomization from the
+instrumental-variable ratio built on it, with weak-instrument-robust
+inference and exclusion sensitivity (Section 6.1);</li>
+<li>a design-based simulation framework with two mechanistically
+distinct spillover channels and exact individual-flip potential outcomes
+(Sections 4-5);</li>
+<li>evidence on when standard estimators, exposure-mapping estimators
+and saturation designs recover program-relevant estimands (Section 6.3),
+and when correlated behavior is mistaken for influence (Section
+6.4);</li>
+<li>a budget-constrained policy comparison with heterogeneous costs, a
+matched decomposition of the network-aware gain, a missing-tie
+sensitivity analysis and an equity frontier (Section 6.5);</li>
+<li>open-source software and a browser implementation of the model.</li>
+</ul>
+</section>
+<section id="related-literature" class="level2" data-number="2">
+<h2 data-number="2"><span class="header-section-number">2</span>
+Related literature</h2>
+<p><strong>Causal inference under interference.</strong> Hudgens and
+Halloran (2008) define direct, indirect, total and overall effects under
+partial interference and two-stage randomization. Aronow and Samii
+(2017) generalize estimation to known interference through exposure
+mappings and Horvitz-Thompson or Hájek estimators. Sävje (2024)
+separates the two roles of exposure mappings, defining effects and
+encoding assumptions. Sävje, Aronow and Hudgens (2021) show that
+standard estimators such as difference in means remain consistent for an
+<em>expected average treatment effect</em> (EATE) under limited but
+unknown interference. Leung (2022) develops inference under approximate
+neighborhood interference, and Forastiere, Airoldi and Mealli (2021)
+treat observational network data. On design, Ugander et al. (2013)
+propose graph cluster randomization and Baird et al. (2018) analyze
+randomized saturation designs.</p>
+<p><strong>Peer effects and their confounders.</strong> Manski (1993)
+shows that endogenous, contextual and correlated effects are not
+separately identified from equilibrium outcomes. Shalizi and Thomas
+(2011) show that homophily and contagion are generically confounded in
+observational network data. Randomizing <em>peers’ treatments</em>
+identifies a spillover; reading it as an effect of peers’
+<em>outcomes</em> adds an exclusion restriction. For just-identified IV,
+Lee et al. (2022) show that the usual t-test needs a first-stage F near
+104.7 for correct size and propose the tF adjustment; the Anderson-Rubin
+(1949) test remains valid at any instrument strength.</p>
+<p><strong>Causal machine learning and policy learning.</strong>
+Double/debiased machine learning (Chernozhukov et al., 2018) and the
+DR-learner (Kennedy, 2023) underpin flexible effect estimation. Kitagawa
+and Tetenov (2018) and Athey and Wager (2021) formalize empirical
+welfare maximization, and Yadlowsky et al. (2025) propose rank-weighted
+average treatment effects (RATE) for evaluating prioritization rules.
+Viviano (2025) extends policy targeting to network interference and uses
+the Cai et al. (2015) experiment as an application.</p>
+<p><strong>Network targeting.</strong> Kempe, Kleinberg and Tardos
+(2003) cast seeding as influence maximization; Banerjee et al. (2013)
+show that the centrality of initially informed households predicts
+diffusion of microfinance. This project compares centrality, CATE and
+network-aware targeting under one evaluation protocol and budget.</p>
+</section>
+<section id="research-questions-and-evidence-streams" class="level2"
+data-number="3">
+<h2 data-number="3"><span class="header-section-number">3</span>
+Research questions and evidence streams</h2>
+<p class="table-caption">Table 1. Research questions.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Question</th>
+<th style="text-align: left;">Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">RQ1</td>
+<td style="text-align: left;">In a randomized experiment, what does
+randomization identify on its own, and what more does an
+instrumental-variable ratio assume?</td>
+<td style="text-align: left;">Empirical</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RQ2</td>
+<td style="text-align: left;">Do the estimators recover what they target
+when assignment is randomized, confounded by observables, poorly
+overlapping, or confounded by unobservables?</td>
+<td style="text-align: left;">Synthetic ground truth</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RQ3</td>
+<td style="text-align: left;">Under interference, what does a
+household-randomized pilot identify, how far is it from per-voucher
+program impact, and which designs or estimators close the gap?</td>
+<td style="text-align: left;">Synthetic ground truth</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RQ4</td>
+<td style="text-align: left;">When do homophily and shared shocks
+produce spurious peer effects, and when are exposure-based or IV
+estimates causally interpretable?</td>
+<td style="text-align: left;">Synthetic ground truth</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RQ5</td>
+<td style="text-align: left;">How do targeting rules compare in
+incremental adoption, cost-effectiveness and distribution under a
+budget, and how does a no-interference evaluation rank them?</td>
+<td style="text-align: left;">Policy scenarios</td>
+</tr>
+</tbody>
+</table></div>
+
+</section>
+<section id="causal-framework-and-synthetic-model" class="level2"
+data-number="4">
+<h2 data-number="4"><span class="header-section-number">4</span>
+Causal framework and synthetic model</h2>
+<section id="potential-outcomes-under-interference" class="level3"
+data-number="4.1">
+<h3 data-number="4.1"><span class="header-section-number">4.1</span>
+Potential outcomes under interference</h3>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">}</mo><mi>N</mi></msup></mrow><annotation encoding="application/x-tex">z \in \{0,1\}^N</annotation></semantics></math>
+assign advice-plus-voucher treatments to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+households and let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y_i(z)</annotation></semantics></math>
+be household
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>’s
+potential adoption. We hold the population and its stochastic primitives
+fixed and let randomness come only from the assignment design
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒟</mi><annotation encoding="application/x-tex">\mathcal{D}</annotation></semantics></math>,
+the finite-population perspective of Aronow and Samii (2017). For a
+Bernoulli(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>)
+design we use three estimands:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>𝔼</mi><mrow><mi>z</mi><mo>∼</mo><mi>𝒟</mi></mrow></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathrm{EATE}(p)=\frac{1}{N}\sum_{i=1}^{N}\mathbb{E}_{z\sim\mathcal{D}}\big[Y_i(1,z_{-i})-Y_i(0,z_{-i})\big],</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>𝔼</mi><mrow><mi>z</mi><mo>∼</mo><mi>𝒟</mi></mrow></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>𝟎</mn><mo stretchy="false" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mn>0</mn></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>𝔼</mi><mi>z</mi></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>𝟎</mn><mo stretchy="false" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\mathrm{OE}(p)=\frac{1}{N}\sum_{i=1}^{N}\mathbb{E}_{z\sim\mathcal{D}}\big[Y_i(z)\big]-\frac{1}{N}\sum_{i=1}^{N}Y_i(\mathbf{0}),\qquad \mathrm{SE}_0(p)=\frac{1}{N}\sum_{i=1}^{N}\mathbb{E}_{z}\big[Y_i(0,z_{-i})\big]-\frac{1}{N}\sum_{i=1}^{N}Y_i(\mathbf{0}).</annotation></semantics></math></p>
+<p>EATE is the expected direct effect of a household’s own voucher
+(Sävje, Aronow and Hudgens, 2021).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>/</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">\mathrm{OE}(p)/p</annotation></semantics></math>,
+<em>incremental adoptions per voucher</em>, is what a program budget
+buys. Because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">z_i</annotation></semantics></math>
+is independent of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">z_{-i}</annotation></semantics></math>
+under a Bernoulli design,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><mi>p</mi></mfrac><mo>=</mo><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mn>0</mn></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><mi>p</mi></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac{\mathrm{OE}(p)}{p}=\mathrm{EATE}(p)+\frac{\mathrm{SE}_0(p)}{p},</annotation></semantics></math></p>
+<p>and the ratio
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>/</mi><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>/</mi><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">E</mi></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(\mathrm{OE}(p)/p)/\mathrm{EATE}(p)</annotation></semantics></math>
+is the <em>spillover multiplier</em>.</p>
+</section>
+<section id="structural-causal-model-of-retrofit-adoption"
+class="level3" data-number="4.2">
+<h3 data-number="4.2"><span class="header-section-number">4.2</span>
+Structural causal model of retrofit adoption</h3>
+<p>Figure 1 shows the causal structure. Adoption happens in two windows.
+In the program window, household
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+adopts if</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Y</mi><mi>i</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mn>𝟙</mn><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>η</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><msub><mi>z</mi><mi>i</mi></msub><mo>+</mo><mi>θ</mi><mspace width="0.167em"></mspace><msub><mi>S</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>ε</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>&gt;</mo><mn>0</mn><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>S</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><msub><mi>d</mi><mi>i</mi></msub></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>𝒩</mi><mi>i</mi></msub></mrow></munder><msub><mi>z</mi><mi>j</mi></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">Y^{(1)}_i(z)=\mathbb{1}\big[\eta_{1i}+\tau_i z_i+\theta\, S_i(z)+\varepsilon_{1i}&gt;0\big],\qquad S_i(z)=\frac{1}{d_i}\sum_{j\in\mathcal{N}_i}z_j .</annotation></semantics></math></p>
+<p>In the follow-up window, households that have not adopted respond to
+installations among their contacts:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Y</mi><mi>i</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mn>𝟙</mn><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>η</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>+</mo><mi>δ</mi><mspace width="0.167em"></mspace><msub><mi>M</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>ε</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>&gt;</mo><mn>0</mn><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>M</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>𝒩</mi><mi>i</mi></msub></mrow></munder><msubsup><mi>Y</mi><mi>j</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mo>max</mo><mo stretchy="false" form="prefix">{</mo><msubsup><mi>Y</mi><mi>i</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mo>,</mo><msubsup><mi>Y</mi><mi>i</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">Y^{(2)}_i(z)=\mathbb{1}\big[\eta_{2i}+\delta\, M_i(z)+\varepsilon_{2i}&gt;0\big],\qquad M_i(z)=\sum_{j\in\mathcal{N}_i}Y^{(1)}_j(z),\qquad Y_i(z)=\max\{Y^{(1)}_i,Y^{(2)}_i\}.</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>k</mi></msub><mo>+</mo><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup><mi>β</mi><mo>+</mo><msub><mi>β</mi><mi>A</mi></msub><msub><mi>A</mi><mi>i</mi></msub><mo>+</mo><msub><mi>u</mi><mrow><mi>b</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{ki}=\alpha_k+x_i^\top\beta+\beta_A A_i+u_{b(i)}</annotation></semantics></math>,
+with observed covariates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+(income, low-income status, heat demand, apartment, age), latent
+environmental attitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>i</mi></msub><annotation encoding="application/x-tex">A_i</annotation></semantics></math>,
+a block shock
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>b</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow></msub><annotation encoding="application/x-tex">u_{b(i)}</annotation></semantics></math>
+and i.i.d. logistic errors. Direct effects are heterogeneous,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>=</mo><mo>max</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><msub><mi>τ</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup><mi>γ</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\tau_i=\max\{0,\tau_0+x_i^\top\gamma\}</annotation></semantics></math>:
+low-income and high-heat-demand households respond more, apartment
+households (collective decisions in owners’ associations) and older
+heads of household less.</p>
+<p>The two spillover parameters differ in what drives them.
+<strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+(information spillover)</strong> is driven by contacts’
+<em>treatment</em>, so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Y_i</annotation></semantics></math>
+depends on vouchers one step away.
+<strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+(contagion)</strong> is driven by contacts’ <em>adoption</em>, which
+depends on their own contacts’ vouchers, so with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\delta&gt;0</annotation></semantics></math>
+household
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>’s
+outcome depends on vouchers up to two steps away and any exposure
+mapping limited to one step is misspecified. Because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mi>θ</mi><mo>,</mo><mi>δ</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\tau_i,\theta,\delta\ge 0</annotation></semantics></math>,
+every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y_i(z)</annotation></semantics></math>
+is monotone in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>.</p>
+<figure>
+<a href="figures/fig01_causal_pathways.png"><img loading="lazy" decoding="async" src="figures/fig01_causal_pathways.png"
+alt="Figure 1. Causal structure of the synthetic model. Dashed arrows: unobserved common causes." /></a>
+<figcaption aria-hidden="true">Figure 1. Causal structure of the synthetic model. Dashed arrows: unobserved common causes.</figcaption>
+</figure>
+<p><strong>Population and networks.</strong> Each synthetic neighborhood
+has 2,000 owner-occupied households in about 50 blocks of 40. Sorting by
+block correlates income, dwelling vintage, attitude and the adoption
+shock within blocks. Five topologies share a mean degree of 8 (Table 2).
+The <em>spatial</em> network (within-block ties plus distance-decaying
+cross-block ties with attitude homophily) is the main case; the
+stochastic block model, Watts-Strogatz small world, Barabási-Albert
+scale-free and Erdős-Rényi graphs isolate network structure.</p>
+<p class="table-caption">Table 2. Network diagnostics (N = 2,000). Ties crossing: share of ties
+between clusters. Last two columns: median two-step neighborhood size,
+and expected number of households with no treated household within two
+steps at coverage 0.2.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Topology</th>
+<th style="text-align: right;">Mean deg.</th>
+<th style="text-align: right;">SD deg.</th>
+<th style="text-align: right;">Max deg.</th>
+<th style="text-align: right;">Clustering</th>
+<th style="text-align: right;">Clusters</th>
+<th style="text-align: right;">Ties crossing</th>
+<th style="text-align: right;">2-hop size (median)</th>
+<th style="text-align: right;">E[# 2-hop unexposed]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">spatial</td>
+<td style="text-align: right;">7.9</td>
+<td style="text-align: right;">2.8</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">0.042</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">45%</td>
+<td style="text-align: right;">63</td>
+<td style="text-align: right;">1.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">sbm</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">0.087</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">25%</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">small world</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0.479</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">12%</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">8.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">scale free</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">9.3</td>
+<td style="text-align: right;">160</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">58%</td>
+<td style="text-align: right;">106</td>
+<td style="text-align: right;">0.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">erdos renyi</td>
+<td style="text-align: right;">8.1</td>
+<td style="text-align: right;">2.9</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">1.3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Calibration.</strong> Parameters (Appendix A)
+put baseline adoption over both windows at 8-14% and the average direct
+effect of a voucher at about +10 percentage points without spillovers
+(+9 to +16 pp across regimes), the order of magnitude of the
+encouragement effect in Fowlie, Greenstone and Wolfram (2015). The grids
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1.5</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\theta\in\{0,1.5,3\}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>0.6</mn><mo>,</mo><mn>1.2</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\delta\in\{0,0.6,1.2\}</annotation></semantics></math>
+imply spillover multipliers between 1.28 and 4.36 when spillovers exist.</p>
+<p><strong>Exact ground truth.</strong> For a fixed assignment and error
+draw, the individual-flip potential outcomes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y_i(1,z_{-i})</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msub><mi>z</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y_i(0,z_{-i})</annotation></semantics></math>
+of all households are computed exactly by edge-wise local recomputation. EATE, OE and
+SE<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi></mi><mn>0</mn></msub><annotation encoding="application/x-tex">_0</annotation></semantics></math>
+average 2,000 assignment draws per population; their Monte Carlo standard errors are below 0.002.</p>
+</section>
+</section>
+<section id="data-and-estimators" class="level2" data-number="5">
+<h2 data-number="5"><span class="header-section-number">5</span>
+Data and estimators</h2>
+<section id="empirical-data" class="level3" data-number="5.1">
+<h3 data-number="5.1"><span class="header-section-number">5.1</span>
+Empirical data</h3>
+<p>Cai, de Janvry and Sadoulet (2015) offered weather insurance to rice
+farmers in Jiangxi, China, through information sessions held in two
+rounds three days apart. Sessions in both rounds were randomized to be
+simple or intensive. In villages without price variation, the
+first-round sessions were randomly given a default, either buy unless
+the farmer opts out or not buy unless the farmer opts in; the same
+default applied to both first-round sessions of a village. Within
+second-round sessions, households were randomly split into three
+information groups: no additional information, the overall attendance
+and take-up rate of the village’s first round, or the list of individual
+first-round decisions.</p>
+<p>The analysis sample is the second-round sample distributed with the <code>causaldata</code> package (version 0.1.5) for chapter
+19 of Huntington-Klein (2021): 1,378 complete cases in 166 natural
+villages nested in 44 administrative villages. <code>default</code> and
+<code>pre_takeup_rate</code>, the village’s overall first-round take-up
+rate, are constant within each natural village. The extract does not
+identify the information groups.</p>
+<p>Covariate balance is consistent with randomization for the intensive
+session (joint Wald p = 0.82) and borderline for the default (p = 0.07).
+Regressions therefore include household controls and
+administrative-village fixed effects, as in the reported specification,
+and cluster by natural village, the unit of the default’s
+randomization.</p>
+
+</section>
+<section id="estimators" class="level3" data-number="5.2">
+<h3 data-number="5.2"><span class="header-section-number">5.2</span>
+Estimators</h3>
+<ul>
+<li><strong>Average effects (E0).</strong> Difference in means (Neyman
+variance); additive OLS and Lin (2013) interacted adjustment (HC2);
+Hájek inverse-probability weighting with a logistic propensity score;
+cross-fitted augmented IPW with gradient-boosting nuisances
+(Chernozhukov et al., 2018).</li>
+<li><strong>Heterogeneous effects.</strong> T-learner and DR-learner
+(Kennedy, 2023) with a regularized linear second stage, because flexible
+second stages overfit the noisy pseudo-outcomes of binary adoption.
+Out-of-fold predictions use <em>nested</em> cross-fitting: for each outer fold, the whole learner is fitted on the other folds.</li>
+<li><strong>Targeting evaluation.</strong> Held-out AIPW scores, the
+targeting operator characteristic (TOC) and AUTOC (Yadlowsky et al.,
+2025), computed within each outer fold, where all priorities come from
+one learner fitted on other folds, and averaged over folds and ten
+repetitions. Intervals come from a natural-village bootstrap that holds
+the learned priorities fixed; a Fisher randomization test re-randomizes
+the intensive session within natural villages and recomputes the whole
+procedure.</li>
+<li><strong>Interference estimators (S1).</strong> (a) A linear 1-hop
+exposure regression
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>∼</mo><msub><mi>z</mi><mi>i</mi></msub><mo>+</mo><msub><mi>S</mi><mi>i</mi></msub><mo>+</mo><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mo>log</mo><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>d</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y_i\sim z_i+S_i+x_i+\log(1+d_i)</annotation></semantics></math>
+with per-voucher impact
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>z</mi></msub><mo>+</mo><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>S</mi></msub><mspace width="0.167em"></mspace><mover><mi>c</mi><mo accent="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\hat b_z+\hat b_S\,\bar c</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>c</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar c</annotation></semantics></math>
+is the expected increase in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>S</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sum_i S_i</annotation></semantics></math>
+per treated household. (b) A Hájek estimator
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mo accent="true">̂</mo></mover><mo>=</mo><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>00</mn></msub></mrow><annotation encoding="application/x-tex">\hat{\mathrm{OE}}=\bar Y-\hat\mu_{00}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>00</mn></msub><annotation encoding="application/x-tex">\hat\mu_{00}</annotation></semantics></math>
+averages households with no treated unit in their closed neighborhood,
+weighted by the exact probability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>i</mi></msub><mo>=</mo><msup><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>+</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\pi_i=(1-p)^{d_i+1}</annotation></semantics></math>
+(Aronow and Samii, 2017). (c) A randomized saturation design: clusters
+receive saturation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>
+with equal probability, and the cluster contrast divided by the realized
+saturation estimates per-voucher impact (Hudgens and Halloran, 2008;
+Baird et al., 2018).</li>
+<li><strong>IV inference (RQ1, S2).</strong> Just-identified 2SLS with
+CR1 cluster-robust covariance. The Anderson-Rubin set is computed in
+closed form from the joint cluster-robust covariance of the reduced form
+and first stage; in the just-identified model its test of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta=0</annotation></semantics></math>
+is the reduced-form t-test. The tF critical value of Lee et al. (2022)
+adjusts the t-ratio for the first-stage F. Exclusion sensitivity follows
+Conley, Hansen and Rossi (2012):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">F</mi></mrow><mo>−</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>/</mi><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">\beta(\gamma)=(\mathrm{RF}-\gamma)/\mathrm{FS}</annotation></semantics></math>,
+with an AR set for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>.</li>
+<li><strong>Allocation (S3).</strong> Every rule produces a priority
+order, and one greedy-knapsack rule fills the budget. The
+<em>network-aware</em> rule maximizes a mean-field value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><msub><mi>P</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(z)=\sum_i w_i P_i(z)</annotation></semantics></math>
+of a logistic exposure-response model fitted to the pilot, with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><msub><mi>p</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><msub><mi>p</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_i=p_{1i}+(1-p_{1i})p_{2i}</annotation></semantics></math>.
+Exact sparse marginal gains are computed for all candidates, and
+households are selected by gain per euro in batches that stop at the
+first candidate within two steps of a household already in the batch. The <em>matched direct-effect model</em> is
+the same logistic regression without the two exposure terms, ranking by
+predicted direct gain per euro, so that the difference between the two
+isolates the value of modeling spillovers.</li>
+</ul>
+</section>
+</section>
+<section id="results" class="level2" data-number="6">
+<h2 data-number="6"><span class="header-section-number">6</span>
+Results</h2>
+<section id="rq1-empirical-what-a-randomized-experiment-identifies"
+class="level3" data-number="6.1">
+<h3 data-number="6.1"><span class="header-section-number">6.1</span>
+RQ1 · Empirical: what a randomized experiment identifies</h3>
+<p><strong>Reproduction.</strong> Table 3 reproduces the 2SLS estimate
+reported in Huntington-Klein (2021, ch. 19) to the reported precision.</p>
+<p class="table-caption">Table 3. Reproduction of the reported 2SLS estimate. Outcome:
+second-round insurance take-up. Endogenous regressor: overall
+first-round take-up rate of the natural village. Instrument: the
+village’s randomized first-round default. Household controls and
+administrative-village fixed effects; CR1 standard errors clustered by
+natural village.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantity</th>
+<th style="text-align: right;">Reported</th>
+<th style="text-align: right;">Reproduced</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">2SLS: village first-round take-up
+rate</td>
+<td style="text-align: right;">0.791</td>
+<td style="text-align: right;">0.7911</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Standard error (CR1, natural village)</td>
+<td style="text-align: right;">0.273</td>
+<td style="text-align: right;">0.2731</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">First stage: village default</td>
+<td style="text-align: right;">0.118</td>
+<td style="text-align: right;">0.1180</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">First-stage standard error</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">0.0344</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Observations (natural villages)</td>
+<td style="text-align: right;">1,378</td>
+<td style="text-align: right;">1,378 (166)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What randomization identifies.</strong> The reduced form is a
+spillover identified by randomization alone (Table 4, Figure 2).
+Second-round households in villages whose first round defaulted to buy
+were 9.3 percentage points more likely to buy (SE 3.0), against a
+control mean of 41.5%. The household’s own intensive session had no detectable effect: +0.3 pp (SE 2.7). The
+default-intensive interaction is negative but imprecise.</p>
+<p class="table-caption">Table 4. Effects identified by randomization (linear
+probability models, CR1 SEs by natural village).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Estimand</th>
+<th style="text-align: right;">Estimate (pp)</th>
+<th style="text-align: right;">SE (pp)</th>
+<th style="text-align: right;">p</th>
+<th style="text-align: left;">Identified by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Direct ITT: own intensive session</td>
+<td style="text-align: right;">+0.3</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: left;">Session randomization</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Direct ITT, no controls</td>
+<td style="text-align: right;">+0.6</td>
+<td style="text-align: right;">2.8</td>
+<td style="text-align: right;">0.835</td>
+<td style="text-align: left;">Session randomization</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Spillover ITT: village first-round
+default</td>
+<td style="text-align: right;">+9.3</td>
+<td style="text-align: right;">3.0</td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: left;">Default randomization</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Spillover ITT, no controls</td>
+<td style="text-align: right;">+9.7</td>
+<td style="text-align: right;">3.0</td>
+<td style="text-align: right;">0.001</td>
+<td style="text-align: left;">Default randomization</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Default × intensive interaction</td>
+<td style="text-align: right;">-4.5</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">0.415</td>
+<td style="text-align: left;">Both randomizations</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig02_empirical_identification.png"><img loading="lazy" decoding="async" src="figures/fig02_empirical_identification.png"
+alt="Figure 2. (A) Effects on second-round take-up. (B) The IV ratio under Wald, tF and Anderson-Rubin inference. Bars: 95% intervals." /></a>
+<figcaption aria-hidden="true">Figure 2. (A) Effects on second-round take-up. (B) The IV ratio under Wald, tF and Anderson-Rubin inference. Bars: 95% intervals.</figcaption>
+</figure>
+<p><strong>What the IV ratio adds.</strong> Reading
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.791</mn><annotation encoding="application/x-tex">0.791</annotation></semantics></math>
+as the response of second-round take-up to the village’s first-round
+take-up rate requires that the default reaches second-round households
+<em>only</em> through that rate. Plausible alternative routes exist:
+first-round participants may have discussed the default itself, or read
+it as an endorsement.</p>
+<p>The first stage is weak:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mn>11.7</mn></mrow><annotation encoding="application/x-tex">F=11.7</annotation></semantics></math>
+(Table 5). The Anderson-Rubin set [0.33, 1.71] excludes
+zero, because its test of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta=0</annotation></semantics></math>
+is the reduced-form test (p = 0.002). The tF-adjusted t-test does not
+reject:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="false" form="prefix">|</mo><mi>t</mi><mo stretchy="false" form="postfix">|</mo></mrow><mo>=</mo><mn>2.90</mn></mrow><annotation encoding="application/x-tex">|t|=2.90</annotation></semantics></math>
+falls below the critical value 3.16.</p>
+<p class="table-caption">Table 5. Inference diagnostics for the IV ratio.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Diagnostic</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">First-stage F (cluster-robust)</td>
+<td style="text-align: right;">11.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">t-ratio of β</td>
+<td style="text-align: right;">2.90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Conventional Wald 95% CI</td>
+<td style="text-align: right;">[0.26, 1.33]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">tF 95% CI (critical value)</td>
+<td style="text-align: right;">[-0.07, 1.66] (3.16)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Anderson-Rubin 95% set</td>
+<td style="text-align: right;">[0.33, 1.71]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AR test of β = 0 (= reduced-form test),
+p</td>
+<td style="text-align: right;">0.002</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">γ at which the AR set includes 0 (pp)</td>
+<td style="text-align: right;">3.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">γ at which β = 0 (pp)</td>
+<td style="text-align: right;">9.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Leave one administrative village out:
+range of β</td>
+<td style="text-align: right;">[0.70, 0.89]</td>
+</tr>
+</tbody>
+</table></div>
+<p>The ratio is stable across leave-one-administrative-village-out fits
+(0.70 to 0.89) but sensitive to exclusion violations (Figure 3). An effect
+of the default through other channels of 3.4 pp, 37% of the reduced
+form, is enough for the AR set to include zero, and 9.3 pp sets the
+point estimate to zero. Section 6.4 shows how
+such violations arise when treated peers spread information.</p>
+<figure>
+<a href="figures/fig03_empirical_robustness.png"><img loading="lazy" decoding="async" src="figures/fig03_empirical_robustness.png"
+alt="Figure 3. (A) The IV ratio when the default has an effect γ through other channels. Shaded: the Anderson-Rubin set includes zero; right dashed line: β = 0. (B) Leave-one-administrative-village-out estimates with 95% CIs." /></a>
+<figcaption aria-hidden="true">Figure 3. (A) The IV ratio when the default has an effect γ through other channels. Shaded: the Anderson-Rubin set includes zero; right dashed line: β = 0. (B) Leave-one-administrative-village-out estimates with 95% CIs.</figcaption>
+</figure>
+<p><strong>Targeting the intensive session.</strong> The held-out
+evaluation finds a small positive gain from prioritizing households by
+estimated benefit (Table 6, Figure 4): AUTOC = 4.3 pp, with a bootstrap interval of [0.3, 8.7] for a fixed ranking. The randomization test, which also accounts for learning, gives p = 0.09, and the joint test of the best linear projection gives p = 0.06, so the evidence for heterogeneity is weak.</p>
+<p class="table-caption">Table 6. Held-out targeting evaluation of the intensive session
+(DR-learner, nested cross-fitting with 5 outer and 4 inner folds, 10
+repetitions).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantity</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Average effect of the intensive session
+(AIPW)</td>
+<td style="text-align: right;">+0.2 pp (SE 2.7)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AUTOC, bootstrap 95% (ranking held
+fixed)</td>
+<td style="text-align: right;">4.3 pp [0.3, 8.7]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Top half minus all, bootstrap 95%</td>
+<td style="text-align: right;">3.5 pp [0.3, 8.2]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Randomization test, 99 permutations,
+p</td>
+<td style="text-align: right;">0.09</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Best linear projection, joint test, p</td>
+<td style="text-align: right;">0.06</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig04_empirical_targeting.png"><img loading="lazy" decoding="async" src="figures/fig04_empirical_targeting.png"
+alt="Figure 4. (A) Targeting operator characteristic with 95% bootstrap band. (B) AUTOC under re-randomized sessions; line: observed value." /></a>
+<figcaption aria-hidden="true">Figure 4. (A) Targeting operator characteristic with 95% bootstrap band. (B) AUTOC under re-randomized sessions; line: observed value.</figcaption>
+</figure>
+</section>
+<section id="rq2-estimator-validation-without-interference"
+class="level3" data-number="6.2">
+<h3 data-number="6.2"><span class="header-section-number">6.2</span>
+RQ2 · Estimator validation without interference</h3>
+<p>Each estimator is checked against the exact sample average treatment
+effect in 200 independently drawn neighborhoods per condition (Table 7,
+Figure 5).  With randomized vouchers every estimator’s
+bias is within simulation error of zero and coverage is 95-97%. Under
+observed confounding the naive contrast is biased by +6.3 pp, while IPW
+and cross-fitted AIPW remove it (-0.21 and -0.33 pp). Additive OLS does
+not (+1.6 pp, coverage 91%), because one coefficient cannot absorb
+confounding combined with effect heterogeneity. Under limited overlap
+IPW stays centered but its standard deviation roughly triples. Under
+confounding through the unobserved attitude every estimator fails (AIPW
++7.0 pp, coverage 20%), and the bias grows smoothly with confounding
+strength.</p>
+<p class="table-caption">Table 7. Bias in pp (95% CI coverage) for the sample average
+treatment effect; 200 replications per condition, N = 2,000.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Estimator</th>
+<th style="text-align: right;">Randomized</th>
+<th style="text-align: right;">Observed conf.</th>
+<th style="text-align: right;">Limited overlap</th>
+<th style="text-align: right;">Unobserved conf.</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Difference in means</td>
+<td style="text-align: right;">0.0 (96%)</td>
+<td style="text-align: right;">+6.3 (6%)</td>
+<td style="text-align: right;">+12.4 (0%)</td>
+<td style="text-align: right;">+12.7 (0%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Additive OLS</td>
+<td style="text-align: right;">0.0 (96%)</td>
+<td style="text-align: right;">+1.6 (91%)</td>
+<td style="text-align: right;">+4.1 (56%)</td>
+<td style="text-align: right;">+9.2 (0%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IPW (Hájek)</td>
+<td style="text-align: right;">0.0 (97%)</td>
+<td style="text-align: right;">-0.2 (98%)</td>
+<td style="text-align: right;">+0.1 (96%)</td>
+<td style="text-align: right;">+7.3 (3%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cross-fitted AIPW</td>
+<td style="text-align: right;">0.0 (96%)</td>
+<td style="text-align: right;">-0.3 (95%)</td>
+<td style="text-align: right;">-0.1 (92%)</td>
+<td style="text-align: right;">+7.0 (20%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The DR-learner predicts conditional effects better than a constant
+when assignment is randomized or confounded by observables, but only
+modestly, and worse under limited overlap (Table 8). The T-learner is
+worse than a constant everywhere.</p>
+<p class="table-caption">Table 8. Root mean squared error of predicted conditional effects (PEHE, pp; lower is better), 50 replications per condition.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Assignment</th>
+<th style="text-align: right;">PEHE: constant ATE</th>
+<th style="text-align: right;">PEHE: T-learner</th>
+<th style="text-align: right;">PEHE: DR-learner</th>
+<th style="text-align: right;">Corr. DR vs truth</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Randomized</td>
+<td style="text-align: right;">8.5</td>
+<td style="text-align: right;">13.9</td>
+<td style="text-align: right;">7.4</td>
+<td style="text-align: right;">0.60</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Observed conf.</td>
+<td style="text-align: right;">8.6</td>
+<td style="text-align: right;">13.8</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">0.62</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Limited overlap</td>
+<td style="text-align: right;">9.5</td>
+<td style="text-align: right;">14.4</td>
+<td style="text-align: right;">11.4</td>
+<td style="text-align: right;">0.38</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Unobserved conf.</td>
+<td style="text-align: right;">11.1</td>
+<td style="text-align: right;">16.3</td>
+<td style="text-align: right;">10.8</td>
+<td style="text-align: right;">0.65</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig05_e0_validation.png"><img loading="lazy" decoding="async" src="figures/fig05_e0_validation.png"
+alt="Figure 5. Estimator performance without interference. Light bars in A: ±1 SD of the estimates; thin lines and bands: 95% Monte Carlo intervals." /></a>
+<figcaption aria-hidden="true">Figure 5. Estimator performance without interference. Light bars in A: ±1 SD of the estimates; thin lines and bands: 95% Monte Carlo intervals.</figcaption>
+</figure>
+</section>
+<section id="rq3-interference-the-pilot-versus-the-program"
+class="level3" data-number="6.3">
+<h3 data-number="6.3"><span class="header-section-number">6.3</span>
+RQ3 · Interference: the pilot versus the program</h3>
+<p>Table 9 and Figures 6-8 summarize 5 topologies × 9 spillover regimes
+× 4 populations × 100 pilots per design.</p>
+<p><strong>The pilot measures the direct effect.</strong> Difference in
+means and Lin adjustment target EATE. Their Monte Carlo bias is within
+two simulation standard errors of zero in 93% of the 45 topology-regime
+cells (largest |z| = 2.5, largest absolute bias 0.30 pp), and coverage ranges from 94% to 98%.</p>
+<p><strong>It understates program impact.</strong> Read as
+incremental adoptions per voucher, the same estimate is off by -23% to
+-77% whenever spillovers exist (Figure 6). The gap is the spillover term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mn>0</mn></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>/</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}_0(p)/p</annotation></semantics></math>.
+It is largest when both channels operate, and nearly invariant to
+topology because mean degree is held fixed.</p>
+<figure>
+<a href="figures/fig06_s1_direct_vs_spillover.png"><img loading="lazy" decoding="async" src="figures/fig06_s1_direct_vs_spillover.png"
+alt="Figure 6. Incremental adoptions per voucher on spatial networks. Labels: spillover multiplier. Diamonds: pilot estimates (mean ± 1.96 SD)." /></a>
+<figcaption aria-hidden="true">Figure 6. Incremental adoptions per voucher on spatial networks. Labels: spillover multiplier. Diamonds: pilot estimates (mean ± 1.96 SD).</figcaption>
+</figure>
+<p><strong>Exposure estimators and saturation designs depend on their assumptions</strong> (Figure 7).</p>
+<ul>
+<li>The <em>Hájek 1-hop exposure estimator</em> has small bias when interference is one step (δ = 0: largest absolute relative bias
+7%). With strong contagion, which reaches two steps, its relative bias
+ranges from -25% to +25%, and its Monte Carlo SD is roughly 4-9 times
+that of difference in means. A two-step version is not feasible here, because only 0.1-8 of 2,000 households are expected to have no treated unit within two steps (Table 2).</li>
+<li>The <em>linear exposure regression</em> overestimates when
+information spillovers are strong and contagion absent, because a linear
+probability model extrapolates a convex logistic response (+21% to +26%
+at θ = 3). It underestimates under strong contagion (by up to 20%), with
+coverage as low as 54%, because its standard errors ignore network
+dependence.</li>
+<li><em>Randomized saturation designs</em> target the right estimand but
+are attenuated by ties that cross cluster boundaries: -40% at worst on
+spatial networks, where 44% of ties cross blocks. On small-world
+networks, where Louvain clusters hold most ties, the bias stays between
+-13% and -3%. Coarser clusters leak less but leave too few clusters for
+reliable inference (Table 10, Figure 8).</li>
+</ul>
+<p class="table-caption">Table 9. Spatial networks. Truths and estimator performance:
+relative bias (95% CI coverage). DiM = difference in means. “Mult.” =
+spillover multiplier. Hájek: no variance estimator (“-”).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">θ</th>
+<th style="text-align: right;">δ</th>
+<th style="text-align: right;">EATE</th>
+<th style="text-align: right;">OE/p</th>
+<th style="text-align: right;">Mult.</th>
+<th style="text-align: right;">DiM vs EATE</th>
+<th style="text-align: right;">DiM vs OE/p</th>
+<th style="text-align: right;">Exposure reg.</th>
+<th style="text-align: right;">Hájek 1-hop</th>
+<th style="text-align: right;">Saturation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.104</td>
+<td style="text-align: right;">0.104</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">0% (94%)</td>
+<td style="text-align: right;">0% (94%)</td>
+<td style="text-align: right;">+1% (94%)</td>
+<td style="text-align: right;">+4% (-)</td>
+<td style="text-align: right;">0% (96%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.099</td>
+<td style="text-align: right;">0.141</td>
+<td style="text-align: right;">1.43</td>
+<td style="text-align: right;">-1% (97%)</td>
+<td style="text-align: right;">-31% (47%)</td>
+<td style="text-align: right;">-7% (92%)</td>
+<td style="text-align: right;">0% (-)</td>
+<td style="text-align: right;">-8% (93%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.2</td>
+<td style="text-align: right;">0.089</td>
+<td style="text-align: right;">0.191</td>
+<td style="text-align: right;">2.14</td>
+<td style="text-align: right;">+2% (96%)</td>
+<td style="text-align: right;">-52% (2%)</td>
+<td style="text-align: right;">-3% (87%)</td>
+<td style="text-align: right;">+8% (-)</td>
+<td style="text-align: right;">-29% (94%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.120</td>
+<td style="text-align: right;">0.203</td>
+<td style="text-align: right;">1.69</td>
+<td style="text-align: right;">0% (94%)</td>
+<td style="text-align: right;">-40% (5%)</td>
+<td style="text-align: right;">+17% (90%)</td>
+<td style="text-align: right;">+3% (-)</td>
+<td style="text-align: right;">-21% (94%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.117</td>
+<td style="text-align: right;">0.267</td>
+<td style="text-align: right;">2.29</td>
+<td style="text-align: right;">-1% (96%)</td>
+<td style="text-align: right;">-56% (0%)</td>
+<td style="text-align: right;">-3% (94%)</td>
+<td style="text-align: right;">-10% (-)</td>
+<td style="text-align: right;">-30% (92%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">1.2</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.366</td>
+<td style="text-align: right;">3.30</td>
+<td style="text-align: right;">-1% (95%)</td>
+<td style="text-align: right;">-70% (0%)</td>
+<td style="text-align: right;">-14% (80%)</td>
+<td style="text-align: right;">-18% (-)</td>
+<td style="text-align: right;">-33% (90%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.334</td>
+<td style="text-align: right;">2.43</td>
+<td style="text-align: right;">0% (95%)</td>
+<td style="text-align: right;">-59% (0%)</td>
+<td style="text-align: right;">+24% (72%)</td>
+<td style="text-align: right;">+1% (-)</td>
+<td style="text-align: right;">-28% (88%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.435</td>
+<td style="text-align: right;">3.20</td>
+<td style="text-align: right;">-1% (98%)</td>
+<td style="text-align: right;">-69% (0%)</td>
+<td style="text-align: right;">-1% (90%)</td>
+<td style="text-align: right;">-14% (-)</td>
+<td style="text-align: right;">-32% (83%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1.2</td>
+<td style="text-align: right;">0.139</td>
+<td style="text-align: right;">0.603</td>
+<td style="text-align: right;">4.36</td>
+<td style="text-align: right;">0% (96%)</td>
+<td style="text-align: right;">-77% (0%)</td>
+<td style="text-align: right;">-20% (56%)</td>
+<td style="text-align: right;">-25% (-)</td>
+<td style="text-align: right;">-40% (74%)</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig07_s1_estimators.png"><img loading="lazy" decoding="async" src="figures/fig07_s1_estimators.png"
+alt="Figure 7. Relative bias for incremental adoptions per voucher. Dots: median over five topologies; bars: range; shaded: ±10%." /></a>
+<figcaption aria-hidden="true">Figure 7. Relative bias for incremental adoptions per voucher. Dots: median over five topologies; bars: range; shaded: ±10%.</figcaption>
+</figure>
+<p class="table-caption">Table 10. Cluster resolution of the saturation design (spatial
+networks).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Regime</th>
+<th style="text-align: right;">Clusters</th>
+<th style="text-align: right;">Number</th>
+<th style="text-align: right;">Ties crossing</th>
+<th style="text-align: right;">Rel. bias</th>
+<th style="text-align: right;">Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">θ=1.5, δ=0.6</td>
+<td style="text-align: right;">blocks</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">44%</td>
+<td style="text-align: right;">-24%</td>
+<td style="text-align: right;">91%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">θ=1.5, δ=0.6</td>
+<td style="text-align: right;">districts 16</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">34%</td>
+<td style="text-align: right;">-27%</td>
+<td style="text-align: right;">85%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">θ=1.5, δ=0.6</td>
+<td style="text-align: right;">districts 9</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">27%</td>
+<td style="text-align: right;">-18%</td>
+<td style="text-align: right;">81%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">θ=3, δ=1.2</td>
+<td style="text-align: right;">blocks</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">44%</td>
+<td style="text-align: right;">-43%</td>
+<td style="text-align: right;">74%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">θ=3, δ=1.2</td>
+<td style="text-align: right;">districts 16</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">34%</td>
+<td style="text-align: right;">-32%</td>
+<td style="text-align: right;">80%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">θ=3, δ=1.2</td>
+<td style="text-align: right;">districts 9</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">27%</td>
+<td style="text-align: right;">-24%</td>
+<td style="text-align: right;">79%</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig08_s1_saturation_resolution.png"><img loading="lazy" decoding="async" src="figures/fig08_s1_saturation_resolution.png"
+alt="Figure 8. Randomized saturation designs at three cluster resolutions: (A) relative bias and (B) coverage, with 95% Monte Carlo intervals." /></a>
+<figcaption aria-hidden="true">Figure 8. Randomized saturation designs at three cluster resolutions: (A) relative bias and (B) coverage, with 95% Monte Carlo intervals.</figcaption>
+</figure>
+</section>
+<section id="rq4-influence-or-homophily" class="level3"
+data-number="6.4">
+<h3 data-number="6.4"><span class="header-section-number">6.4</span>
+RQ4 · Influence or homophily?</h3>
+<p>Table 11 and Figure 9 report how often five common analyses find a
+significant “peer effect” across 300 neighborhoods per world. Standard errors are
+cluster-robust by block.</p>
+<ul>
+<li><strong>Correlated behavior looks like influence.</strong> With
+no spillover but homophily and shared block shocks, the naive peer
+regression rejects in 34% of neighborhoods and its lagged variant in
+15%.</li>
+<li><strong>Block fixed effects add bias.</strong> With block fixed
+effects the estimate turns negative even in the clean null, rejecting in
+29% of cases: excluding a household from its own block mean creates a
+mechanical bias.</li>
+<li><strong>Randomized exposure is reliable.</strong> The regression on
+contacts’ randomized vouchers stays close to nominal size (7-9%). It detects information spillovers (99.7% power) but
+has limited power for contagion (33%), whose two-step path dilutes the
+signal.</li>
+<li><strong>The IV misattributes mechanisms.</strong> Instrumenting
+contacts’ adoption with their vouchers is valid in the null worlds (5-6%
+rejections). When treated contacts spread advice, it credits the effect to their adoption in 99.7% of neighborhoods.</li>
+</ul>
+<p class="table-caption">Table 11. Rejection rates at the 5% level. † marks false positives.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Analysis</th>
+<th style="text-align: right;">Null, clean</th>
+<th style="text-align: right;">Null, confounded</th>
+<th style="text-align: right;">Information only</th>
+<th style="text-align: right;">Contagion only</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Naive peer regression</td>
+<td style="text-align: right;">11%†</td>
+<td style="text-align: right;">34%†</td>
+<td style="text-align: right;">75%†</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">+ block fixed effects</td>
+<td style="text-align: right;">29%†</td>
+<td style="text-align: right;">14%†</td>
+<td style="text-align: right;">10%†</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Lagged peer regression</td>
+<td style="text-align: right;">7%†</td>
+<td style="text-align: right;">15%†</td>
+<td style="text-align: right;">17%†</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Randomized exposure (RF)</td>
+<td style="text-align: right;">7%†</td>
+<td style="text-align: right;">9%†</td>
+<td style="text-align: right;">99.7%</td>
+<td style="text-align: right;">33%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IV peer effect</td>
+<td style="text-align: right;">5%†</td>
+<td style="text-align: right;">6%†</td>
+<td style="text-align: right;">99.7%†</td>
+<td style="text-align: right;">38%</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig09_s2_peer_effects.png"><img loading="lazy" decoding="async" src="figures/fig09_s2_peer_effects.png"
+alt="Figure 9. Rejection rates of five peer-effect analyses in four causal worlds. Dotted line: nominal 5%." /></a>
+<figcaption aria-hidden="true">Figure 9. Rejection rates of five peer-effect analyses in four causal worlds. Dotted line: nominal 5%.</figcaption>
+</figure>
+</section>
+<section id="rq5-whom-should-a-fixed-budget-reach" class="level3"
+data-number="6.5">
+<h3 data-number="6.5"><span class="header-section-number">6.5</span>
+RQ5 · Whom should a fixed budget reach?</h3>
+<p>Every replication learns targeting rules from a pilot neighborhood
+(Bernoulli(0.2) vouchers), applies them to a fresh neighborhood and
+evaluates the allocation by exact Monte Carlo simulation with common
+random numbers. Table 12 shows the main scenario and Figure 10 all
+five.</p>
+<p class="table-caption">Table 12. Moderate spillovers (θ = 1.5, δ = 0.6), spatial
+networks, budget = 10% of households at mean cost. Means ± 1.96 SE over
+30 pilot/target pairs. “No-interference eval.” is the sum of predicted
+CATEs of treated households.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Policy</th>
+<th style="text-align: right;">Incremental adoptions</th>
+<th style="text-align: right;">EUR per adoption</th>
+<th style="text-align: right;">Via spillover</th>
+<th style="text-align: right;">Low-income share</th>
+<th style="text-align: right;">No-interference eval.</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Full-information oracle</td>
+<td style="text-align: right;">112.8 ± 2.1</td>
+<td style="text-align: right;">3,784</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">36%</td>
+<td style="text-align: right;">33.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Network-aware model</td>
+<td style="text-align: right;">89.7 ± 3.2</td>
+<td style="text-align: right;">4,790</td>
+<td style="text-align: right;">36%</td>
+<td style="text-align: right;">31%</td>
+<td style="text-align: right;">38.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Network-aware, λ = 0.5</td>
+<td style="text-align: right;">88.7 ± 3.2</td>
+<td style="text-align: right;">4,852</td>
+<td style="text-align: right;">34%</td>
+<td style="text-align: right;">49%</td>
+<td style="text-align: right;">37.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Network-aware, λ = 1</td>
+<td style="text-align: right;">85.1 ± 3.0</td>
+<td style="text-align: right;">5,049</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">59%</td>
+<td style="text-align: right;">36.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Network-aware, λ = 2</td>
+<td style="text-align: right;">82.0 ± 2.7</td>
+<td style="text-align: right;">5,232</td>
+<td style="text-align: right;">33%</td>
+<td style="text-align: right;">67%</td>
+<td style="text-align: right;">35.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Direct-effect model (matched)</td>
+<td style="text-align: right;">84.9 ± 2.7</td>
+<td style="text-align: right;">5,049</td>
+<td style="text-align: right;">36%</td>
+<td style="text-align: right;">35%</td>
+<td style="text-align: right;">40.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CATE (DR-learner)</td>
+<td style="text-align: right;">78.8 ± 3.8</td>
+<td style="text-align: right;">5,510</td>
+<td style="text-align: right;">36%</td>
+<td style="text-align: right;">36%</td>
+<td style="text-align: right;">42.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Needs-based</td>
+<td style="text-align: right;">71.9 ± 2.3</td>
+<td style="text-align: right;">5,965</td>
+<td style="text-align: right;">37%</td>
+<td style="text-align: right;">61%</td>
+<td style="text-align: right;">34.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Response prediction</td>
+<td style="text-align: right;">68.8 ± 2.7</td>
+<td style="text-align: right;">6,254</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">26%</td>
+<td style="text-align: right;">34.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Degree centrality</td>
+<td style="text-align: right;">66.7 ± 2.0</td>
+<td style="text-align: right;">6,426</td>
+<td style="text-align: right;">58%</td>
+<td style="text-align: right;">31%</td>
+<td style="text-align: right;">22.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random</td>
+<td style="text-align: right;">47.5 ± 1.2</td>
+<td style="text-align: right;">9,003</td>
+<td style="text-align: right;">49%</td>
+<td style="text-align: right;">32%</td>
+<td style="text-align: right;">22.4</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig10_s3_policy_values.png"><img loading="lazy" decoding="async" src="figures/fig10_s3_policy_values.png"
+alt="Figure 10. Policy values at a 10% budget in five scenarios, with 95% CIs. Dotted line: random allocation." /></a>
+<figcaption aria-hidden="true">Figure 10. Policy values at a 10% budget in five scenarios, with 95% CIs. Dotted line: random allocation.</figcaption>
+</figure>
+<ul>
+<li><strong>Network-aware targeting</strong> achieves 89.7 incremental
+adoptions, against 78.8 for CATE targeting (+14%), 47.5 for random
+allocation and 112.8 for the full-information oracle. The advantage over
+CATE holds in every topology and budget with spillovers (Table 13).</li>
+<li><strong>Where the gain comes from.</strong> The matched
+direct-effect model achieves 84.9. Under moderate spillovers on spatial
+networks, modeling spillovers therefore adds 4.8 adoptions and the
+parametric direct-effect model adds the remaining 6.1 (Table 14, Figure
+11). The second part reflects a model class that matches the simulated logistic response. Modeling
+spillovers dominates where they are strong (+43.4) or flow through hubs
+(scale-free: +47.0), and costs 1.4 adoptions when there are none.</li>
+<li><strong>Centrality alone is topology-dependent.</strong> On
+scale-free networks degree targeting beats CATE by 55.7 adoptions; on
+spatial and small-world networks with moderate spillovers it is worse
+than CATE.</li>
+<li><strong>Likely adopters are poor targets.</strong>
+Response-prediction targeting picks households who would often adopt
+anyway and is never better than CATE targeting.</li>
+<li><strong>Needs-based targeting</strong> serves low-income households
+(61% of incremental adoptions) and is reasonably efficient, because the model assumes larger direct effects for low-income, high-heat-demand households.</li>
+</ul>
+<p class="table-caption">Table 13. Network-aware minus CATE targeting: incremental
+adoptions (paired mean difference, 95% CI) by scenario and
+budget.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Scenario</th>
+<th style="text-align: right;">Budget 5%</th>
+<th style="text-align: right;">Budget 10%</th>
+<th style="text-align: right;">Budget 20%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">moderate, spatial</td>
+<td style="text-align: right;">+6.2 [+4.9, +7.5]</td>
+<td style="text-align: right;">+10.9 [+8.6, +13.3]</td>
+<td style="text-align: right;">+17.9 [+14.2, +21.6]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">moderate, small world</td>
+<td style="text-align: right;">+3.2 [+2.2, +4.1]</td>
+<td style="text-align: right;">+7.2 [+5.7, +8.7]</td>
+<td style="text-align: right;">+15.0 [+12.6, +17.4]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">moderate, scale free</td>
+<td style="text-align: right;">+44.8 [+42.6, +47.0]</td>
+<td style="text-align: right;">+59.5 [+56.5, +62.5]</td>
+<td style="text-align: right;">+78.1 [+73.8, +82.5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">strong, spatial</td>
+<td style="text-align: right;">+24.6 [+21.1, +28.1]</td>
+<td style="text-align: right;">+48.4 [+42.7, +54.1]</td>
+<td style="text-align: right;">+82.7 [+73.5, +92.0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">none, spatial</td>
+<td style="text-align: right;">+1.4 [+0.2, +2.5]</td>
+<td style="text-align: right;">+1.9 [0.0, +3.8]</td>
+<td style="text-align: right;">+1.6 [-1.1, +4.3]</td>
+</tr>
+</tbody>
+</table></div>
+<p class="table-caption">Table 14. Decomposition at a 10% budget: paired differences
+(95% CI). The two right columns sum to the left one.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Scenario</th>
+<th style="text-align: right;">Network-aware - CATE</th>
+<th style="text-align: right;">Network-aware - direct model</th>
+<th style="text-align: right;">Direct model - CATE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">moderate, spatial</td>
+<td style="text-align: right;">+10.9 [+8.6, +13.3]</td>
+<td style="text-align: right;">+4.8 [+3.4, +6.2]</td>
+<td style="text-align: right;">+6.1 [+3.5, +8.8]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">moderate, small world</td>
+<td style="text-align: right;">+7.2 [+5.7, +8.7]</td>
+<td style="text-align: right;">+6.3 [+5.3, +7.4]</td>
+<td style="text-align: right;">+0.9 [-0.3, +2.0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">moderate, scale free</td>
+<td style="text-align: right;">+59.5 [+56.5, +62.5]</td>
+<td style="text-align: right;">+47.0 [+44.8, +49.2]</td>
+<td style="text-align: right;">+12.5 [+9.2, +15.7]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">strong, spatial</td>
+<td style="text-align: right;">+48.4 [+42.7, +54.1]</td>
+<td style="text-align: right;">+43.4 [+38.3, +48.4]</td>
+<td style="text-align: right;">+5.1 [+2.3, +7.9]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">none, spatial</td>
+<td style="text-align: right;">+1.9 [0.0, +3.8]</td>
+<td style="text-align: right;">-1.4 [-2.2, -0.6]</td>
+<td style="text-align: right;">+3.3 [+1.6, +4.9]</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig11_s3_value_decomposition.png"><img loading="lazy" decoding="async" src="figures/fig11_s3_value_decomposition.png"
+alt="Figure 11. (A) Value of modeling spillovers and (B) value of the parametric model: paired differences with 95% CIs." /></a>
+<figcaption aria-hidden="true">Figure 11. (A) Value of modeling spillovers and (B) value of the parametric model: paired differences with 95% CIs.</figcaption>
+</figure>
+<p><strong>Incomplete networks.</strong> The network-aware rule assumes
+the planner observes the contact network. When each tie is missing at
+random, in pilot and target alike, its value falls and the advantage
+over the matched direct-effect model shrinks from 4.8 adoptions with a
+complete network to 0.2 with three quarters of ties missing (Table 15,
+Figure 12). Degree targeting deteriorates steadily; CATE targeting does
+not use the network.</p>
+<p class="table-caption">Table 15. Missing-tie sensitivity (moderate spillovers,
+spatial, 10% budget, 30 pilot/target pairs per level). Last column:
+paired difference ± 1.96 SE.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Ties missing</th>
+<th style="text-align: right;">Network-aware</th>
+<th style="text-align: right;">Direct model</th>
+<th style="text-align: right;">CATE</th>
+<th style="text-align: right;">Degree</th>
+<th style="text-align: right;">Network-aware - direct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0%</td>
+<td style="text-align: right;">89.7</td>
+<td style="text-align: right;">84.9</td>
+<td style="text-align: right;">78.8</td>
+<td style="text-align: right;">66.7</td>
+<td style="text-align: right;">+4.8 ± 1.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">25%</td>
+<td style="text-align: right;">88.4</td>
+<td style="text-align: right;">84.8</td>
+<td style="text-align: right;">78.8</td>
+<td style="text-align: right;">63.8</td>
+<td style="text-align: right;">+3.6 ± 1.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">50%</td>
+<td style="text-align: right;">86.1</td>
+<td style="text-align: right;">83.8</td>
+<td style="text-align: right;">78.8</td>
+<td style="text-align: right;">61.0</td>
+<td style="text-align: right;">+2.3 ± 1.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">75%</td>
+<td style="text-align: right;">84.1</td>
+<td style="text-align: right;">83.9</td>
+<td style="text-align: right;">78.8</td>
+<td style="text-align: right;">58.0</td>
+<td style="text-align: right;">+0.2 ± 0.9</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<a href="figures/fig12_s3_missing_ties.png"><img loading="lazy" decoding="async" src="figures/fig12_s3_missing_ties.png"
+alt="Figure 12. (A) Policy values and (B) the value of modeling spillovers as network ties go missing. Bands: 95% CIs." /></a>
+<figcaption aria-hidden="true">Figure 12. (A) Policy values and (B) the value of modeling spillovers as network ties go missing. Bands: 95% CIs.</figcaption>
+</figure>
+<p><strong>Equity.</strong> The prioritarian objective
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>λ</mi><mspace width="0.167em"></mspace><msub><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><msub><mi>P</mi><mi>i</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_i(1+\lambda\,\mathrm{low}_i)P_i(z)</annotation></semantics></math>
+traces a frontier (Figure 13). With λ = 1 the low-income share of
+incremental adoptions rises from 31% to 59% at a cost of 5.1% of total
+adoptions.</p>
+<figure>
+<a href="figures/fig13_s3_equity_frontier.png"><img loading="lazy" decoding="async" src="figures/fig13_s3_equity_frontier.png"
+alt="Figure 13. Efficiency-equity frontier for network-aware targeting (budget 10%). λ: extra weight on low-income adoptions; dotted line: low-income share of households." /></a>
+<figcaption aria-hidden="true">Figure 13. Efficiency-equity frontier for network-aware targeting (budget 10%). λ: extra weight on low-income adoptions; dotted line: low-income share of households.</figcaption>
+</figure>
+<p><strong>CATE-based ranking.</strong> CATE targeting ranks
+households by their own predicted response. Under interference that ranking omits what a voucher does for neighbors and ignores that vouchers in the same cluster of contacts partly duplicate each other. A no-interference evaluation understates every policy and ranks CATE targeting first in 99.8% of replications. Its rank correlation with true values is 0.61 in the main
+scenario, 0.06 under strong spillovers and -0.17 on scale-free networks;
+the learned exposure-response model ranks policies better (0.88,
+0.94, 0.93; Figure 14).</p>
+<figure>
+<a href="figures/fig14_s3_evaluation.png"><img loading="lazy" decoding="async" src="figures/fig14_s3_evaluation.png"
+alt="Figure 14. (A) Predicted versus true policy values in the main scenario. (B) Rank correlation of each evaluation with true policy values." /></a>
+<figcaption aria-hidden="true">Figure 14. (A) Predicted versus true policy values in the main scenario. (B) Rank correlation of each evaluation with true policy values.</figcaption>
+</figure>
+<figure>
+<a href="figures/fig15_network_sandbox.png"><img loading="lazy" decoding="async" src="figures/fig15_network_sandbox.png"
+alt="Figure 15. Random and network-aware allocation of the same budget in a 300-household neighborhood (7.0 and 16.0 expected extra adoptions)." /></a>
+<figcaption aria-hidden="true">Figure 15. Random and network-aware allocation of the same budget in a 300-household neighborhood (7.0 and 16.0 expected extra adoptions).</figcaption>
+</figure>
+</section>
+</section>
+<section id="robustness-and-sensitivity" class="level2"
+data-number="7">
+<h2 data-number="7"><span class="header-section-number">7</span>
+Robustness and sensitivity</h2>
+<ul>
+<li><strong>Empirical:</strong> effects are similar with and without
+controls (Table 4). The IV ratio is checked with weak-instrument-robust
+inference, exclusion sensitivity and leave-one-village-out fits.</li>
+<li><strong>Simulation:</strong> every S1 result is replicated on five
+topologies with four populations each, and the pilot understates
+per-voucher impact in all 40 cells with spillovers. S3 covers no,
+moderate and strong spillovers and up to 75% missing ties.</li>
+<li><strong>Learners:</strong> a gradient-boosting second stage for the
+DR-learner did no better than a constant.</li>
+</ul>
+</section>
+<section id="discussion" class="level2" data-number="8">
+<h2 data-number="8"><span class="header-section-number">8</span>
+Discussion</h2>
+<p><strong>From pilot to program.</strong> Household-randomized pilots
+estimate the direct effect well even under interference, but scaling
+that number up ignores adoptions among households that never received a
+voucher. In the model those adoptions are often as large as the direct
+effect or larger. Pilots that randomize <em>coverage</em> across
+well-separated clusters and record social or spatial ties can target
+program impact directly.</p>
+<p><strong>Interpreting neighbor influence.</strong> Without randomized
+variation in contacts’ treatment, correlated adoption is expected from
+homophily and shared conditions alone. With it, a spillover is
+identified, but attributing it to a particular mechanism needs an
+exclusion restriction.</p>
+<p><strong>Targeting and its evaluation.</strong> Rules that look best
+under a no-interference evaluation are misranked once spillovers are
+counted. Part of the network-aware gain comes from modeling spillovers
+and part from the model class, and the first part depends on observing
+the network. The value of centrality targeting depends on topology.</p>
+</section>
+<section id="limitations" class="level2" data-number="9">
+<h2 data-number="9"><span class="header-section-number">9</span>
+Limitations</h2>
+<ul>
+<li><strong>External validity.</strong> Weather insurance is an analogy
+for retrofit adoption; no energy data were analyzed.</li>
+<li><strong>Model dependence.</strong> The 23-77% gap and the 14% gain
+depend on the assumed functional forms and spillover strengths.</li>
+<li><strong>Networks.</strong> Policy rules use an observed network, and
+only ties missing at random were studied.</li>
+<li><strong>Inference.</strong> Standard errors of the exposure
+regression ignore network dependence, and the Hájek exposure estimator
+has no variance estimator.</li>
+<li><strong>Optimization.</strong> The greedy allocation has no regret
+guarantee.</li>
+</ul>
+</section>
+<section id="future-research" class="level2" data-number="10">
+<h2 data-number="10"><span class="header-section-number">10</span>
+Future research</h2>
+<ul>
+<li>Adding the Weatherization Assistance Program encouragement experiment (Fowlie, Greenstone and
+Wolfram, 2018) once the replication files are accessible, to evaluate
+heterogeneity and targeting on energy data.</li>
+<li>Analyzing the full Cai et al. replication package, which identifies
+information groups and friendship ties, to separate disclosure from
+network channels.</li>
+<li>Design-based variance estimators for exposure contrasts (Aronow and
+Samii, 2017) and network-HAC inference (Leung, 2022).</li>
+<li>Partial-network targeting with regret guarantees (Viviano, 2025) and
+robustness to misspecified exposure mappings (Sävje, 2024).</li>
+<li>Calibrating spillover strengths to spatially resolved retrofit
+registries, for example Dutch building-level energy-label data.</li>
+</ul>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered">References</h2>
+<p>Anderson, T. W. and Rubin, H. (1949). Estimation of the parameters of
+a single equation in a complete system of stochastic equations.
+<em>Annals of Mathematical Statistics</em>, 20(1), 46-63.</p>
+<p>Aronow, P. M. and Samii, C. (2017). Estimating average causal effects
+under general interference, with application to a social network
+experiment. <em>Annals of Applied Statistics</em>, 11(4), 1912-1947. <a
+href="https://doi.org/10.1214/16-AOAS1005"
+class="uri">https://doi.org/10.1214/16-AOAS1005</a></p>
+<p>Athey, S. and Wager, S. (2021). Policy learning with observational
+data. <em>Econometrica</em>, 89(1), 133-161.</p>
+<p>Baird, S., Bohren, J. A., McIntosh, C. and Özler, B. (2018). Optimal
+design of experiments in the presence of interference. <em>Review of
+Economics and Statistics</em>, 100(5), 844-860. <a
+href="https://doi.org/10.1162/rest_a_00716"
+class="uri">https://doi.org/10.1162/rest_a_00716</a></p>
+<p>Banerjee, A., Chandrasekhar, A. G., Duflo, E. and Jackson, M. O.
+(2013). The diffusion of microfinance. <em>Science</em>, 341(6144),
+1236498.</p>
+<p>Bollinger, B. and Gillingham, K. (2012). Peer effects in the
+diffusion of solar photovoltaic panels. <em>Marketing Science</em>,
+31(6), 900-912. <a href="https://doi.org/10.1287/mksc.1120.0727"
+class="uri">https://doi.org/10.1287/mksc.1120.0727</a></p>
+<p>Cai, J., de Janvry, A. and Sadoulet, E. (2014). Social networks and
+the decision to insure. Paper presented at the 2014 ASSA Annual Meeting.
+<a href="https://aeaweb.org/conference/2014/retrieve.php?pdfid=588"
+class="uri">https://aeaweb.org/conference/2014/retrieve.php?pdfid=588</a></p>
+<p>Cai, J., de Janvry, A. and Sadoulet, E. (2015). Social networks and
+the decision to insure. <em>American Economic Journal: Applied
+Economics</em>, 7(2), 81-108. <a
+href="https://doi.org/10.1257/app.20130442"
+class="uri">https://doi.org/10.1257/app.20130442</a></p>
+<p>Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen,
+C., Newey, W. and Robins, J. (2018). Double/debiased machine learning
+for treatment and structural parameters. <em>The Econometrics
+Journal</em>, 21(1), C1-C68.</p>
+<p>Conley, T. G., Hansen, C. B. and Rossi, P. E. (2012). Plausibly
+exogenous. <em>Review of Economics and Statistics</em>, 94(1),
+260-272.</p>
+<p>Forastiere, L., Airoldi, E. M. and Mealli, F. (2021). Identification
+and estimation of treatment and interference effects in observational
+studies on networks. <em>Journal of the American Statistical
+Association</em>, 116(534), 901-918.</p>
+<p>Fowlie, M., Greenstone, M. and Wolfram, C. (2015). Are the
+non-monetary costs of energy efficiency investments large? Understanding
+low take-up of a free energy efficiency program. <em>American Economic
+Review: Papers &amp; Proceedings</em>, 105(5), 201-204. Replication
+data: <a href="https://doi.org/10.3886/E113360V1"
+class="uri">https://doi.org/10.3886/E113360V1</a></p>
+<p>Fowlie, M., Greenstone, M. and Wolfram, C. (2018). Do energy
+efficiency investments deliver? Evidence from the Weatherization
+Assistance Program. <em>Quarterly Journal of Economics</em>, 133(3),
+1597-1644. Replication data: <a
+href="https://doi.org/10.7910/DVN/SWXHH2"
+class="uri">https://doi.org/10.7910/DVN/SWXHH2</a></p>
+<p>Graziano, M. and Gillingham, K. (2015). Spatial patterns of solar
+photovoltaic system adoption: the influence of neighbors and the built
+environment. <em>Journal of Economic Geography</em>, 15(4), 815-839.</p>
+<p>Hudgens, M. G. and Halloran, M. E. (2008). Toward causal inference
+with interference. <em>Journal of the American Statistical
+Association</em>, 103(482), 832-842. <a
+href="https://doi.org/10.1198/016214508000000292"
+class="uri">https://doi.org/10.1198/016214508000000292</a></p>
+<p>Huntington-Klein, N. (2021). <em>The Effect: An Introduction to
+Research Design and Causality</em>. Chapman and Hall/CRC. <a
+href="https://theeffectbook.net"
+class="uri">https://theeffectbook.net</a></p>
+<p>Kempe, D., Kleinberg, J. and Tardos, É. (2003). Maximizing the spread
+of influence through a social network. <em>Proceedings of the 9th ACM
+SIGKDD International Conference on Knowledge Discovery and Data
+Mining</em>, 137-146.</p>
+<p>Kennedy, E. H. (2023). Towards optimal doubly robust estimation of
+heterogeneous causal effects. <em>Electronic Journal of Statistics</em>,
+17(2), 3008-3049. <a href="https://doi.org/10.1214/23-EJS2157"
+class="uri">https://doi.org/10.1214/23-EJS2157</a></p>
+<p>Kitagawa, T. and Tetenov, A. (2018). Who should be treated? Empirical
+welfare maximization methods for treatment choice.
+<em>Econometrica</em>, 86(2), 591-616.</p>
+<p>Lee, D. S., McCrary, J., Moreira, M. J. and Porter, J. (2022). Valid
+t-ratio inference for IV. <em>American Economic Review</em>, 112(10),
+3260-3290. <a href="https://doi.org/10.1257/aer.20211063"
+class="uri">https://doi.org/10.1257/aer.20211063</a></p>
+<p>Leung, M. P. (2022). Causal inference under approximate neighborhood
+interference. <em>Econometrica</em>, 90(1), 267-293. <a
+href="https://doi.org/10.3982/ECTA17841"
+class="uri">https://doi.org/10.3982/ECTA17841</a></p>
+<p>Lin, W. (2013). Agnostic notes on regression adjustments to
+experimental data: reexamining Freedman’s critique. <em>Annals of
+Applied Statistics</em>, 7(1), 295-318.</p>
+<p>Manski, C. F. (1993). Identification of endogenous social effects:
+the reflection problem. <em>Review of Economic Studies</em>, 60(3),
+531-542.</p>
+<p>Sävje, F. (2024). Causal inference with misspecified exposure
+mappings: separating definitions and assumptions. <em>Biometrika</em>,
+111(1), 1-15. <a href="https://doi.org/10.1093/biomet/asad019"
+class="uri">https://doi.org/10.1093/biomet/asad019</a></p>
+<p>Sävje, F., Aronow, P. M. and Hudgens, M. G. (2021). Average treatment
+effects in the presence of unknown interference. <em>Annals of
+Statistics</em>, 49(2), 673-701. <a
+href="https://doi.org/10.1214/20-AOS1973"
+class="uri">https://doi.org/10.1214/20-AOS1973</a></p>
+<p>Shalizi, C. R. and Thomas, A. C. (2011). Homophily and contagion are
+generically confounded in observational social network studies.
+<em>Sociological Methods &amp; Research</em>, 40(2), 211-239.</p>
+<p>Ugander, J., Karrer, B., Backstrom, L. and Kleinberg, J. (2013).
+Graph cluster randomization: network exposure to multiple universes.
+<em>Proceedings of the 19th ACM SIGKDD International Conference on
+Knowledge Discovery and Data Mining</em>, 329-337.</p>
+<p>Viviano, D. (2025). Policy targeting under network interference.
+<em>Review of Economic Studies</em>, 92(2), 1257-1292. <a
+href="https://doi.org/10.1093/restud/rdae041"
+class="uri">https://doi.org/10.1093/restud/rdae041</a></p>
+<p>Yadlowsky, S., Fleming, S., Shah, N., Brunskill, E. and Wager, S.
+(2025). Evaluating treatment prioritization rules via rank-weighted
+average treatment effects. <em>Journal of the American Statistical
+Association</em>, 120(549), 38-51. <a
+href="https://doi.org/10.1080/01621459.2024.2393466"
+class="uri">https://doi.org/10.1080/01621459.2024.2393466</a></p>
+</section>
+<section id="appendix-a.-model-parameters" class="level2 unnumbered">
+<h2 class="unnumbered">Appendix A. Model parameters</h2>
+<p class="table-caption">Table A1. Population and structural-model parameters (defaults
+in <code>src/causalretrofit/population.py</code> and
+<code>scm.py</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Note</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Households per neighborhood, N</td>
+<td style="text-align: left;">2000</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Block size (households)</td>
+<td style="text-align: left;">40</td>
+<td style="text-align: left;">~50 blocks</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Share of apartment (owners’ association)
+blocks</td>
+<td style="text-align: left;">0.35</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mean degree (all topologies)</td>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Block loading: income / vintage /
+attitude</td>
+<td style="text-align: left;">0.6 / 0.6 / 0.5</td>
+<td style="text-align: left;">residential sorting</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Block shock SD,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>u</mi></msub><annotation encoding="application/x-tex">\sigma_u</annotation></semantics></math></td>
+<td style="text-align: left;">0.35</td>
+<td style="text-align: left;">shared local conditions</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Voucher cost: single-family / apartment
+(EUR)</td>
+<td style="text-align: left;">2,500 / 1,500</td>
+<td style="text-align: left;">heterogeneous costs</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Intercepts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\alpha_1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\alpha_2</annotation></semantics></math></td>
+<td style="text-align: left;">-3.1, -3.4</td>
+<td style="text-align: left;">baseline adoption 8-14%</td>
+</tr>
+<tr class="odd">
+<td
+style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>:
+income, heat, apartment, age, attitude</td>
+<td style="text-align: left;">0.3, 0.3, -0.5, -0.25, 0.7</td>
+<td style="text-align: left;">logit scale</td>
+</tr>
+<tr class="even">
+<td
+style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\tau_0</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>:
+heat, low income, apartment, age</td>
+<td style="text-align: left;">1.2; 0.35, 0.45, -0.55, -0.2</td>
+<td style="text-align: left;">direct effect ≈ +10 pp without
+spillovers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Information spillover
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math></td>
+<td style="text-align: left;">{0, 1.5, 3}</td>
+<td style="text-align: left;">none / moderate / strong</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Contagion
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math></td>
+<td style="text-align: left;">{0, 0.6, 1.2}</td>
+<td style="text-align: left;">none / moderate / strong</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pilot / policy coverage
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+<td style="text-align: left;">0.2</td>
+<td style="text-align: left;">-</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<footer class="report-foot">
+CausalRetrofit, by Xinyi Mu. Text and figures: CC BY 4.0. Code: MIT.
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# E0: estimator validation without interference (known ground truth)
+seed: 2002
+output_dir: results/synthetic/e0
+n: 2000
+reps: 200              # replications per condition (new population each time)
+cate_reps: 50          # replications in which CATE learners are also evaluated
+conditions:
+  rct:        {g_scale: 0.0, g_a: 0.0}
+  observed:   {g_scale: 1.0, g_a: 0.0}
+  limited:    {g_scale: 3.0, g_a: 0.0}
+  unobserved: {g_scale: 1.0, g_a: 1.0}
+sensitivity_g_a: [0.0, 0.25, 0.5, 0.75, 1.0, 1.5]
+sensitivity_reps: 100
+n_jobs: 2
+quick:                 # smoke-test overrides used by --quick and CI
+  n: 600
+  reps: 4
+  cate_reps: 2
+  conditions:
+    rct:        {g_scale: 0.0, g_a: 0.0}
+    unobserved: {g_scale: 1.0, g_a: 1.0}
+  sensitivity_g_a: [0.0, 1.0]
+  sensitivity_reps: 2
+  n_jobs: 1

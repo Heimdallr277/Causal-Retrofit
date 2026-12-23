@@ -1,0 +1,27 @@
+# S1: estimands, estimators and designs under network interference
+seed: 1001
+output_dir: results/synthetic/s1
+n: 2000                      # households per population
+coverage: 0.2                # Bernoulli(p) pilot / policy coverage
+topologies: [spatial, sbm, small_world, scale_free, erdos_renyi]
+populations: 4               # independent populations per topology
+theta_grid: [0.0, 1.5, 3.0]  # information spillover (fraction of treated contacts)
+delta_grid: [0.0, 0.6, 1.2]  # contagion (number of adopting contacts)
+truth_draws: 2000            # Monte Carlo draws of the design for ground truth
+reps: 100                    # pilot replications per design and population
+sweep_regimes: [[1.5, 0.6], [3.0, 1.2]]
+district_grid: {blocks: 0, districts_16: 4, districts_9: 3}
+sweep_reps: 100
+n_jobs: 2
+quick:                       # smoke-test overrides used by --quick and CI
+  n: 600
+  topologies: [spatial, scale_free]
+  populations: 1
+  theta_grid: [0.0, 3.0]
+  delta_grid: [0.0, 1.2]
+  truth_draws: 200
+  reps: 10
+  sweep_regimes: [[3.0, 1.2]]
+  district_grid: {blocks: 0, districts_9: 3}
+  sweep_reps: 10
+  n_jobs: 1

@@ -1,0 +1,37 @@
+# S3: budget-constrained targeting of retrofit vouchers
+seed: 4004
+output_dir: results/synthetic/s3
+n: 2000
+pilot_coverage: 0.2
+budgets: [0.05, 0.10, 0.20]      # budget = share of households x mean cost
+reps: 30                         # pilot/target neighborhood pairs per scenario and topology
+eval_draws: 200                  # Monte Carlo error draws for exact policy evaluation
+random_draws: 5                  # random allocations averaged per replication
+greedy_batch: 20
+equity_lambdas: [0.5, 1.0, 2.0]  # prioritarian weight on low-income adoption 
+scenarios:
+  moderate: {theta: 1.5, delta: 0.6, topologies: [spatial, small_world, scale_free]}
+  none:     {theta: 0.0, delta: 0.0, topologies: [spatial]}
+  strong:   {theta: 3.0, delta: 1.2, topologies: [spatial]}
+sensitivity:                     # planner observes each tie with probability 1 - m
+  scenario: moderate
+  topology: spatial
+  budgets: [0.10]
+  missing_ties: [0.0, 0.25, 0.5, 0.75]
+n_jobs: 2
+quick:                           # smoke-test overrides used by --quick and CI
+  n: 600
+  budgets: [0.05, 0.20]
+  reps: 2
+  eval_draws: 40
+  random_draws: 2
+  greedy_batch: 10
+  equity_lambdas: [1.0]
+  scenarios:
+    moderate: {theta: 1.5, delta: 0.6, topologies: [spatial]}
+  sensitivity:
+    scenario: moderate
+    topology: spatial
+    budgets: [0.20]
+    missing_ties: [0.0, 0.5]
+  n_jobs: 1
