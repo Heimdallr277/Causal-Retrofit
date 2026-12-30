@@ -4,13 +4,15 @@
 
 A retrofit voucher rarely stays with the household that receives it. Neighbors ask how the heat pump performs, installers return to the same street, and a solar roof is visible to everyone who walks past. Program evaluations usually assume that one household's voucher cannot change another household's decision. This project asks what that assumption costs in three places: what a randomized pilot measures, how easily neighbors' correlated choices are mistaken for influence, and whom a fixed budget should reach.
 
+No retrofit data are used. The empirical part reanalyzes a randomized weather-insurance experiment with rice farmers in China. All retrofit results come from simulated neighborhoods.
+
 **[Interactive explorer](https://heimdallr277.github.io/Causal-Retrofit/)** · **[Technical report](https://heimdallr277.github.io/Causal-Retrofit/report.html)**
 
 ## Three kinds of evidence
 
 | Evidence | Source | Question |
 |---|---|---|
-| **Empirical** | Randomized experiment of Cai, de Janvry and Sadoulet (2015), N = 1,378 | What does randomization identify, and what does an IV ratio add? |
+| **Empirical** | Randomized weather-insurance experiment of Cai, de Janvry and Sadoulet (2015), N = 1,378 | What does randomization identify, and what does an IV ratio add? |
 | **Synthetic ground truth** | Two-stage structural causal model on five network topologies | Do estimators and designs recover their targets? |
 | **Policy scenarios** | Targeting rules learned from a pilot, evaluated by exact simulation | Which rule achieves the most adoptions under a budget? |
 
